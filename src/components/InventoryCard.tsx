@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { allEntries, usePetStore } from "../store/usePetStore.ts";
 import { inventorySummary } from "../domain/inventory.ts";
 import { feedingStatus } from "../domain/feeding.ts";
-import { addDays } from "../domain/dates.ts";
 import { StatusChip } from "./StatusChip.tsx";
 import { fmtDate } from "./labels.ts";
 
@@ -17,8 +16,10 @@ export function InventoryCard() {
     const entries = allEntries(ledgers);
     const openBag = Object.values(pet.inventory.bags).find((b) => b.status === "open");
     const density = openBag ? products[openBag.productRef].densityOzPerCup ?? 0 : 0;
-    // Count from the end of today once all of today's meals are in; otherwise from the end of yesterday.
-    const allFedToday = feedingStatus(pet.feedingPlan, entries, pet.petId, today).every((s) => s.fed);
+    // Food for today's meals that aren't logged yet is set aside before counting days.
+    const pendingTodayOz = feedingStatus(pet.feedingPlan, entries, pet.petId, today)
+      .filter((s) => !s.fed)
+      .reduce((sum, s) => sum + s.cups * density, 0);
     return inventorySummary({
       bags: pet.inventory.bags,
       entries,
@@ -26,7 +27,8 @@ export function InventoryCard() {
       densityOzPerCup: density,
       safetyBufferDays: pet.inventory.safetyBufferDays,
       retailers: pet.retailerPrefs,
-      asOf: allFedToday ? today : addDays(today, -1)
+      asOf: today,
+      pendingTodayOz
     });
   }, [pet, products, ledgers, today]);
 
