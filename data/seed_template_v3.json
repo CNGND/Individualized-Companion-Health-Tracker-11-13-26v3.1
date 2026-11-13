@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "3.1.0",
+  "schemaVersion": "3.1.1",
   "meta": {
     "app": "Pet Health & Wellbeing Tracker (template)",
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-12T23:45:00-05:00",
+    "exportedAt": "2026-11-13T17:00:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
   },
   "household": {
@@ -645,7 +645,7 @@
   },
   "pets/pet_ivory_demo/ledger/2026-11": {
     "month": "2026-11",
-    "entryCount": 2,
+    "entryCount": 3,
     "capacity": 200,
     "entries": {
       "pet_ivory_demo_2026-11-12_breakfast": {
@@ -671,19 +671,31 @@
         "by": "user_demo_owner",
         "device": "demo",
         "via": "quick_care_modal"
+      },
+      "pet_ivory_demo_2026-11-13_breakfast": {
+        "type": "feeding.logged",
+        "slot": "breakfast",
+        "localDate": "2026-11-13",
+        "loggedAt": "2026-11-13T08:00:00-05:00",
+        "bagRef": "bag-2026-11-12-sbf-beef",
+        "amountCups": 0.5,
+        "amountOz": 0.763,
+        "by": "user_demo_owner",
+        "device": "demo",
+        "via": "button"
       }
     }
   },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
-    "asOfLocalDate": "2026-11-12",
+    "asOfLocalDate": "2026-11-13",
     "timezone": "America/Detroit",
     "feedingStatus": {
-      "breakfast": "pet_ivory_demo_2026-11-12_breakfast",
-      "dinner": "pet_ivory_demo_2026-11-12_dinner"
+      "breakfast": "pet_ivory_demo_2026-11-13_breakfast",
+      "dinner": null
     },
-    "openBagRemainingOz": 46.47,
-    "daysOfFoodOnHand": 30.44,
+    "openBagRemainingOz": 45.71,
+    "daysOfFoodOnHand": 29.94,
     "projectedRunOutDate": "2026-12-12"
   },
   "catalog/products": {

@@ -37,8 +37,10 @@ export interface InventorySummary {
 }
 
 /**
- * asOf is the last local day whose meals are already counted (normally today
- * once its meals are logged). Days are counted forward from the end of asOf.
+ * asOf is today (household local date). pendingTodayOz is the food for today's
+ * meals that aren't logged yet: it is set aside first, so the run-out date is the
+ * same before breakfast, between meals and after dinner. Days are then counted
+ * forward from the end of asOf.
  */
 export function inventorySummary(params: {
   bags: Record<string, Bag>;
@@ -48,16 +50,19 @@ export function inventorySummary(params: {
   safetyBufferDays: number;
   retailers: Record<string, { leadTimeDays: number }>;
   asOf: string;
+  pendingTodayOz?: number;
 }): InventorySummary {
   const { bags, entries, plan, densityOzPerCup, safetyBufferDays, retailers, asOf } = params;
+  const pendingTodayOz = params.pendingTodayOz ?? 0;
   const remainingOz = Object.entries(bags)
     .filter(([, b]) => b.status !== "finished")
     .reduce((sum, [id, b]) => sum + bagRemainingOz(id, b, entries), 0);
   const dailyOz = dailyRationOz(plan, densityOzPerCup);
   const daysOnHand = dailyOz > 0 ? remainingOz / dailyOz : Infinity;
+  const fullDaysAfterToday = dailyOz > 0 ? (remainingOz - pendingTodayOz) / dailyOz : Infinity;
   const reorder = Object.entries(retailers).map(([retailer, r]) => {
     const reorderPointOz = (r.leadTimeDays + safetyBufferDays) * dailyOz;
-    const daysUntil = (remainingOz - reorderPointOz) / dailyOz;
+    const daysUntil = (remainingOz - pendingTodayOz - reorderPointOz) / dailyOz;
     return {
       retailer,
       leadTimeDays: r.leadTimeDays,
@@ -70,7 +75,7 @@ export function inventorySummary(params: {
     remainingOz: round(remainingOz),
     dailyOz: round(dailyOz, 4),
     daysOnHand: round(daysOnHand),
-    runOutDate: addDays(asOf, Math.floor(daysOnHand)),
+    runOutDate: addDays(asOf, Math.max(0, Math.floor(fullDaysAfterToday))),
     reorder: reorder.sort((a, b) => a.reorderByDate.localeCompare(b.reorderByDate))
   };
 }

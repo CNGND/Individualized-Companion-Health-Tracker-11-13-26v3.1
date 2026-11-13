@@ -31,7 +31,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `src/domain/` | All the logic, with no UI and no dependencies. Every number the app shows comes from here. |
-| `src/domain/domain.test.ts` | 19 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto band edge, and so on). |
+| `src/domain/domain.test.ts` | 22 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto band edge, and so on). |
 | `src/store/usePetStore.ts` | Zustand store. Screens subscribe to it directly, so nothing is passed through props. |
 | `src/components/` | Dashboard cards and the Quick Care modal. |
 | `src/styles/tokens.css` | Calm palette and fonts (Bodoni Moda, Jost, Montserrat). |
@@ -48,7 +48,7 @@ flowchart LR
 2. The Codespace runs `npm install` for you. Then:
 
 ```bash
-npm test               # 19 domain tests
+npm test               # 22 domain tests
 npm run validate-seed  # Phase 0 report: 0 errors, 4 placeholder warnings
 npm run dev            # opens the app in a preview tab
 ```
@@ -75,13 +75,14 @@ git push -u origin main
 
 ## Build status
 
-| Phase | Status |
+See the plain-language timeline in [`docs/PLAN.md` §12](docs/PLAN.md#12-build-timeline-about-1015-hrsweek-solo). Snapshot as of 11/13/26:
+
+| Step | What's proven |
 |---|---|
-| −1 Setup | Repo, Codespaces config, CI, Firebase config files: **done** |
-| 0 Contracts + seed | Data types, seed validator, all domain logic + tests: **done** |
-| 1 Shell | Dashboard, Quick Care, palette, PWA manifest: **done (local only)**. Next: Firebase Auth, households, Firestore sync. |
-| 2 Ledger | Append-only ledger, idempotent feedings, undo, derived stock: **logic done**. Next: Firestore writes + monthly spill-over. |
-| 3–7 | Not started (see `docs/PLAN.md` §12). |
+| 1. Workshop | CI green on GitHub (install, 22 tests, data check, build). **Next:** Firebase project + web address. |
+| 2. Rulebook | Data check 0 errors; 22/22 tests. **Next:** v2 backup converter. |
+| 3. App on your phone | Dashboard + Quick Care, phone layout checked. **Next:** sign-in, households, sync. |
+| 6. Food safety (early) | Recall check runs every 3 h on GitHub (dry run). |
 
 ## Data rules the code enforces
 
