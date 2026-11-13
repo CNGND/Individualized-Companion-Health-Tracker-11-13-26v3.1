@@ -73,16 +73,16 @@ git push -u origin main
 4. In the Codespace: `firebase login --no-localhost`, then `firebase use --add`.
 5. Deploy: `npm run build && firebase deploy`.
 
-## Build status
+## Build status (11/13/26)
 
-See the plain-language timeline in [`docs/PLAN.md` §12](docs/PLAN.md#12-build-timeline-about-1015-hrsweek-solo). Snapshot as of 11/13/26:
+Full log with proof for each step: [`docs/PLAN.md` §12](docs/PLAN.md#12-build-log-and-next-coding-steps).
 
-| Step | What's proven |
+| Step | Status |
 |---|---|
-| 1. Workshop | CI green on GitHub (install, 22 tests, data check, build). **Next:** Firebase project + web address. |
-| 2. Rulebook | Data check 0 errors; 22/22 tests. **Next:** v2 backup converter. |
-| 3. App on your phone | Dashboard + Quick Care, phone layout checked. **Next:** sign-in, households, sync. |
-| 6. Food safety (early) | Recall check runs every 3 h on GitHub (dry run). |
+| A. Skeleton · B. Data model · C. Calculations · D. Screens · E. Robots | ✅ Done (commits `d6ba6b6`, `43f5d48`) |
+| F. Firebase project | ⏳ Waiting on owner |
+| G. Sign-in · H. Households · I. Sync | Next, in that order |
+| J–M | Not started |
 
 ## Data rules the code enforces
 

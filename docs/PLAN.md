@@ -25,6 +25,8 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D10 | **Q1 2026 weight** = 22.0 lbs on both 3/10 and 3/20 | 21.9 / 22.0 mismatch |
 | D11 | **Weights are one series.** Evaluations point to a weight entry (`weightRef`) and do not copy it. | Weights stored twice |
 | D12 | **Allergens live on one pet-level `allergenProfile`** | `chickenAvoided` on every evaluation |
+| D13 | **No v2 converter.** v2 data was moved into the v3.1 seed by hand (11/12–11/13). | Planned v2 → v3 importer |
+| D14 | **Timeline follows the coding order** (steps A–M), with commit IDs as evidence | Phase/week plan |
 
 ---
 
@@ -306,23 +308,29 @@ Light, airy surfaces, with each status color in two strengths: a **soft tint** f
 
 ---
 
-## 12. Build timeline (about 10–15 hrs/week, solo)
+## 12. Build log and next coding steps
 
-Each step ends with **proof**: something you can see or click that shows the step works, not just "the code is written." A step is finished only when every item in its proof column passes.
+The timeline follows the **actual order of the coding work**. Finished steps list the GitHub commit that holds the work, so every "done" can be checked. A step counts as done only when its proof passes.
 
-| Step | Weeks | What you'll have | Proof it works | Status (11/13/26) |
-|---|---|---|---|---|
-| **1. Workshop** | 0 | A home for the code on GitHub, a cloud computer to build on (Codespaces), and a robot that checks every change (CI) | ① GitHub shows a green check after each change. ② The app opens at a real web address (Firebase Hosting). | ① Done: green check on 11/13, with 432 packages installed, all tests passing and the app built in 1.6 s. ② Not yet: no Firebase project. |
-| **2. Rulebook** | 1–2 | The app's data rules, Ivory's de-identified sample records, and every calculation, with tests | ① The data check finds 0 errors. ② Every test passes. ③ The old v2 backup converts to the new format, with a report of what changed. | ① Done: 0 errors, 4 warnings (placeholder lot, 3 incomplete ingredient lists). ② Done: 22 of 22. ③ Not yet: converter not built. |
-| **3. App on your phone** | 3–6 | Screens you can tap, sign-in, households, and the same data on every device | ① It installs to the home screen. ② You sign in. ③ A meal logged offline on the phone appears on the laptop after reconnecting, with nothing lost. | Screens done and checked in a phone-sized browser. Sign-in, households and sync not started. |
-| **4. Feeding diary** | 7–10 | A permanent meal log; food left, run-out and reorder dates update on their own | ① Two taps on the same meal (two phones) make one entry. ② Undo keeps the history. ③ The day resets at local midnight. ④ The run-out date holds steady all day. | ①②④ proven in tests. ③ proven for the household timezone. Needs step 3's sync to be real across devices. |
-| **5. Health records** | 11–14 | Vaccines by disease, parasite coverage, weight-band checks, quarterly scores and charts | ① "Is distemper current?" gets one answer, whatever each clinic called the shot. ② Bravecto shows the band-edge warning at 21.8 lb. ③ Q1–Q3 scores match the hand calculation. | ①②③ proven in tests and shown on screen. Adding and editing records and trend charts not started. |
-| **6. Food safety** | 15–18 | Allergen check, prices with source and date, and the recall watch | ① A test recall naming the open bag's brand shows "possible match, check your bag". ② The recall check runs by itself. ③ Prices older than 24 hours show as stale. | ② Running: first scheduled run 11/13 found 3 pet-food recalls and no Shepherd Boy Farms match (dry run, nothing saved). Allergen check proven in tests. ① ③ not started. |
-| **7. Reminders + sharing** | 19–22 | Phone alerts, a calendar feed, a one-page vet PDF, share links | ① An alert arrives with the app closed. ② A vet opens the link on their own phone. ③ The link stops working after you revoke it. | Not started. |
-| **8. Automation** | 23–28 | Automatic prices, clinic PDF import, duplicate-profile merge | ① A real clinic PDF becomes records with no retyping. ② A merge can be undone. | Not started. |
-| **9. Vet trial** | later | 1–2 vets try the PDF and the share link | Their feedback, written down | Not started. |
+| Step | What gets coded | Proof | Status 11/13/26 |
+|---|---|---|---|
+| **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `d6ba6b6` |
+| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings | ✅ Done: `d6ba6b6`, updated `43f5d48` (11/13 breakfast) |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass | ✅ Done: `d6ba6b6`, run-out fix `43f5d48` |
+| **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `d6ba6b6` (saves on this device only) |
+| **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI 2 of 2 green; poller ran once (dry run) |
+| **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
+| **G. Sign-in** | Login screen, Firebase Auth | You sign in on phone and laptop | Not started |
+| **H. Households** | Household + members, invites, security rules, rule tests in the emulator | Test user B is denied Ivory's data; test user A is allowed | Rules drafted, untested |
+| **I. Sync** | Move data from this device into Firestore | A meal logged in airplane mode shows up on the laptop | Not started |
+| **J. Entry forms + scanning** | Add vaccine, weight, scales, new bag (lot); barcode + photo-text helpers; Zod checks on every save | A new record shows the right status | Not started |
+| **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |
+| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Not started |
+| **M. Automation + vet trial** | Automatic prices, clinic PDF import, duplicate merge; 1–2 vets try it | A clinic PDF becomes records with no retyping | Not started |
 
-**Where the build stands (11/13/26):** step 1 is half done, step 2 two-thirds done, step 3 screens only. The next three tasks, in order: create the Firebase project and publish to a web address (finishes step 1), build the v2 converter (finishes step 2), then add sign-in and sync (step 3).
+**Dropped:** the v2 → v3 converter. Your v2 data was moved into the v3.1 seed by hand on 11/12–11/13 with corrections (§0), and the old app is no longer the record. A future v2 export can be moved the same way, by hand.
+
+**Changed from the original plan:** Zod schemas were replaced in step B by a hand-built data check, because packages couldn't be installed in the build environment. Zod is planned for step J, where it will check every record a person saves.
 
 ---
 
