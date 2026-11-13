@@ -1,0 +1,15 @@
+{
+  "name": "Pet Health Tracker",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:22",
+  "postCreateCommand": "npm install && npm install -g firebase-tools",
+  "forwardPorts": [5173, 4173],
+  "portsAttributes": {
+    "5173": { "label": "Vite dev server", "onAutoForward": "openPreview" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["GitHub.copilot", "GitHub.copilot-chat", "dbaeumer.vscode-eslint"]
+    }
+  },
+  "hostRequirements": { "cpus": 2 }
+}

@@ -1,0 +1,53 @@
+rules_version = '2';
+
+// Draft rules for Phase 1. Test in the Firebase emulator before deploying:
+//   firebase emulators:start --only firestore
+//   firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function member(hh) {
+      return signedIn() &&
+        request.auth.uid in get(/databases/$(database)/documents/households/$(hh)).data.memberIds;
+    }
+    function petHousehold(petId) {
+      return get(/databases/$(database)/documents/pets/$(petId)).data.householdId;
+    }
+
+    // Households: members read and update; the creator must list themselves.
+    match /households/{hh} {
+      allow read, update: if member(hh);
+      allow create: if signedIn() && request.auth.uid in request.resource.data.memberIds;
+    }
+
+    // Pet root doc: household members only.
+    match /pets/{petId} {
+      allow create: if member(request.resource.data.householdId);
+      allow read, update: if member(resource.data.householdId);
+      allow delete: if false;
+
+      // Ledger is append-only: entries can be added, never edited away or removed.
+      // Corrections are new "voided"/"amended" entries.
+      match /ledger/{month} {
+        allow read, create: if member(petHousehold(petId));
+        allow update: if member(petHousehold(petId))
+          && request.resource.data.entries.keys().hasAll(resource.data.entries.keys())
+          && request.resource.data.month == resource.data.month;
+        allow delete: if false;
+      }
+    }
+
+    // Shared data: signed-in users read; only the server (GitHub Actions service account) writes.
+    match /catalog/{doc=**}   { allow read: if signedIn(); allow write: if false; }
+    match /recalls/{id}       { allow read: if signedIn(); allow write: if false; }
+    match /dictionaries/{id}  { allow read: if signedIn(); allow write: if false; }
+
+    // Share links: readable without sign-in only before they expire and while not revoked.
+    match /shares/{token} {
+      allow get: if resource.data.revoked == false && request.time < resource.data.expiresAt;
+      allow list: if false;
+      allow create, update: if member(request.resource.data.householdId);
+    }
+  }
+}

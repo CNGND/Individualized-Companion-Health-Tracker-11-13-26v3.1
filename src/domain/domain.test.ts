@@ -1,0 +1,210 @@
+// Domain tests: `npm test` (Node's built-in runner, no install needed).
+// Expected values come from docs/PLAN.md and data/seed_template_v3.json.
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+import type { LedgerMonth, Seed } from "./types.ts";
+import { splitSeed, validateSeed } from "./seed.ts";
+import { addDays, daysBetween, localDate } from "./dates.ts";
+import { appendFeeding, appendVoid, feedingStatus } from "./feeding.ts";
+import { inventorySummary } from "./inventory.ts";
+import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
+import { findBand } from "./bands.ts";
+import { cbpiScores, h5m2Score } from "./scales.ts";
+import { screenIngredients } from "./allergens.ts";
+
+const seed = JSON.parse(readFileSync(new URL("../../data/seed_template_v3.json", import.meta.url), "utf8")) as Seed;
+const parts = splitSeed(seed);
+const { pet, ledger, products, bands, allergenSynonyms } = parts;
+const density = products["food-sbf-beef"].densityOzPerCup!;
+
+test("seed passes validation with no errors", () => {
+  const errors = validateSeed(seed).filter((i) => i.level === "error");
+  assert.deepEqual(errors, []);
+});
+
+test("validator catches a stored status and a real phone number", () => {
+  const bad = structuredClone(seed) as Seed & Record<string, any>;
+  bad["pets/pet_ivory_demo"].records["rec-exam-2026"].status = "active";
+  bad.household.members = [{ phone: "(313) 555-0100" }];
+  const messages = validateSeed(bad).map((i) => i.message);
+  assert.ok(messages.some((m) => m.includes("status must not be stored")));
+  assert.ok(messages.some((m) => m.includes("phone")));
+});
+
+test("dates: local day follows the household timezone, not UTC", () => {
+  // 11:30 pm in Detroit on 11/12 is already 11/13 in UTC.
+  assert.equal(localDate(new Date("2026-11-13T04:30:00Z"), "America/Detroit"), "2026-11-12");
+  assert.equal(addDays("2026-11-12", 30), "2026-12-12");
+  assert.equal(daysBetween("2026-08-10", "2026-11-02"), 84);
+});
+
+test("feeding: both 11/12 meals show fed; 11/13 shows not yet", () => {
+  const s12 = feedingStatus(pet.feedingPlan, ledger.entries, pet.petId, "2026-11-12");
+  assert.deepEqual(s12.map((s) => [s.slot, s.fed, s.cups]), [["breakfast", true, 0.5], ["dinner", true, 0.5]]);
+  const s13 = feedingStatus(pet.feedingPlan, ledger.entries, pet.petId, "2026-11-13");
+  assert.ok(s13.every((s) => !s.fed));
+});
+
+const breakfast13 = {
+  petId: pet.petId,
+  slot: "breakfast",
+  localDate: "2026-11-13",
+  loggedAt: "2026-11-13T08:02:00-05:00",
+  bagRef: "bag-2026-11-12-sbf-beef",
+  cups: 0.5,
+  densityOzPerCup: density,
+  by: "user_demo_owner",
+  device: "phone",
+  via: "button" as const
+};
+
+test("feeding: logging the same meal from two devices creates one entry", () => {
+  const once = appendFeeding(ledger, breakfast13);
+  const twice = appendFeeding(once, { ...breakfast13, device: "tablet", via: "quick_care_modal" });
+  assert.equal(once.entryCount, 3);
+  assert.equal(twice.entryCount, 3);
+  assert.equal(twice.entries["pet_ivory_demo_2026-11-13_breakfast"].amountOz, 0.763);
+  assert.equal(ledger.entryCount, 2, "original month is not mutated");
+});
+
+test("feeding: undo keeps history, and the meal can be logged again", () => {
+  const logged = appendFeeding(ledger, breakfast13);
+  const id = "pet_ivory_demo_2026-11-13_breakfast";
+  const voided = appendVoid(logged, id, { loggedAt: "2026-11-13T08:05:00-05:00", localDate: "2026-11-13", by: "user_demo_owner", device: "phone" });
+  assert.equal(feedingStatus(pet.feedingPlan, voided.entries, pet.petId, "2026-11-13")[0].fed, false);
+  assert.ok(id in voided.entries, "original entry is kept");
+  const relogged = appendFeeding(voided, breakfast13);
+  assert.equal(feedingStatus(pet.feedingPlan, relogged.entries, pet.petId, "2026-11-13")[0].fed, true);
+});
+
+test("feeding: an entry can't go into the wrong month's ledger", () => {
+  assert.throws(() => appendFeeding(ledger, { ...breakfast13, localDate: "2026-12-01" }));
+});
+
+const summaryArgs = (entries: LedgerMonth["entries"], asOf: string) => ({
+  bags: pet.inventory.bags,
+  entries,
+  plan: pet.feedingPlan,
+  densityOzPerCup: density,
+  safetyBufferDays: pet.inventory.safetyBufferDays,
+  retailers: pet.retailerPrefs,
+  asOf
+});
+
+test("inventory: seed state matches the plan (46.47 oz, 30.44 days, run-out 12/12)", () => {
+  const s = inventorySummary(summaryArgs(ledger.entries, "2026-11-12"));
+  assert.equal(s.remainingOz, 46.47);
+  assert.equal(s.daysOnHand, 30.44);
+  assert.equal(s.runOutDate, "2026-12-12");
+  assert.deepEqual(seed.exportSnapshot, {
+    ...(seed.exportSnapshot as object),
+    openBagRemainingOz: s.remainingOz,
+    daysOfFoodOnHand: s.daysOnHand,
+    projectedRunOutDate: s.runOutDate
+  });
+});
+
+test("inventory: reorder-by dates per retailer (Chewy 12/06, Amazon 12/07, local 12/09)", () => {
+  const s = inventorySummary(summaryArgs(ledger.entries, "2026-11-12"));
+  const byRetailer = Object.fromEntries(s.reorder.map((r) => [r.retailer, [r.reorderPointOz, r.reorderByDate]]));
+  assert.deepEqual(byRetailer, {
+    chewy: [9.16, "2026-12-06"],
+    amazon: [7.63, "2026-12-07"],
+    "local-premier": [4.58, "2026-12-09"]
+  });
+});
+
+test("inventory: a voided feeding gives the food back", () => {
+  const logged = appendFeeding(ledger, breakfast13);
+  const voided = appendVoid(logged, "pet_ivory_demo_2026-11-13_breakfast", { loggedAt: "x", localDate: "2026-11-13", by: "u", device: "d" });
+  assert.equal(inventorySummary(summaryArgs(logged.entries, "2026-11-13")).remainingOz, 45.71);
+  assert.equal(inventorySummary(summaryArgs(voided.entries, "2026-11-13")).remainingOz, 46.47);
+});
+
+test("records: status is calculated, and demo parasite records never alert", () => {
+  const r = pet.records;
+  assert.equal(recordStatus(r["rec-vac-rabies-2025"], "2026-11-13"), "current");
+  assert.equal(recordStatus(r["rec-supp-omega3"], "2026-11-13"), "due_soon");
+  assert.equal(recordStatus(r["rec-supp-omega3"], "2026-11-14"), "overdue");
+  assert.equal(recordStatus(r["rec-parasite-bravecto-2026-08"], "2026-11-13"), "demo");
+  const real = { ...r["rec-parasite-bravecto-2026-08"], suppressAlerts: false };
+  assert.equal(recordStatus(real, "2026-11-13"), "overdue");
+});
+
+test("records: a newer record replaces an older one, so the 2025 exam doesn't alert", () => {
+  assert.equal(recordStatus(pet.records["rec-exam-2025"], "2026-11-13"), "overdue");
+  assert.equal(replacedBy(pet.records, "rec-exam-2025"), "rec-exam-2026");
+  assert.equal(recordStatusIn(pet.records, "rec-exam-2025", "2026-11-13"), "replaced");
+  assert.equal(recordStatusIn(pet.records, "rec-exam-2026", "2026-11-13"), "current");
+  assert.equal(replacedBy(pet.records, "rec-vac-rabies-2025"), null, "rabies is not replaced by a non-rabies vaccine");
+});
+
+test("records: 'is distemper current?' has one answer from the antigen map", () => {
+  const s = antigenStatus(pet.records, "CDV", "2026-11-13");
+  assert.equal(s.status, "current");
+  assert.equal(s.expirationDate, "2027-08-01");
+  assert.equal(s.clinicOriginalText, "DA2P-CPV Adult Yearly Booster");
+  assert.equal(antigenStatus(pet.records, "FeLV", "2026-11-13").status, "none");
+});
+
+test("records: coverage map lists each pest with the record that covers it", () => {
+  const map = Object.fromEntries(coverageMap(pet.records, "2026-11-13").map((c) => [c.pest, c.recordId]));
+  assert.equal(map.heartworm, "rec-parasite-sentinel-2026-11");
+  assert.equal(map.ticks, "rec-parasite-bravecto-2026-08");
+  assert.equal(map.adultFleas, "rec-parasite-bravecto-2026-08");
+});
+
+test("bands: 21.8 lb → Sentinel 8.1–25 and Bravecto >9.9–22 with an edge warning", () => {
+  const sentinel = findBand(bands, "Sentinel Spectrum Chews", 21.8, "2026-09-15", "2026-11-13");
+  assert.equal(sentinel.kind, "band");
+  if (sentinel.kind === "band") {
+    assert.equal(sentinel.bandId, "band-sentinelspectrum-8.1-25");
+    assert.equal(sentinel.nearEdge, false);
+  }
+  const bravecto = findBand(bands, "Bravecto Chews", 21.8, "2026-09-15", "2026-11-13");
+  assert.equal(bravecto.kind, "band");
+  if (bravecto.kind === "band") {
+    assert.equal(bravecto.bandId, "band-bravecto-9.9-22");
+    assert.equal(bravecto.nearEdge, true);
+    assert.equal(bravecto.edgeDistanceLbs, 0.2);
+  }
+});
+
+test("bands: 22.0 lb stays in Bravecto's 22-lb band; 22.1 moves up", () => {
+  const at22 = findBand(bands, "Bravecto Chews", 22.0, "2026-11-13", "2026-11-13");
+  const at221 = findBand(bands, "Bravecto Chews", 22.1, "2026-11-13", "2026-11-13");
+  assert.ok(at22.kind === "band" && at22.bandId === "band-bravecto-9.9-22");
+  assert.ok(at221.kind === "band" && at221.bandId === "band-bravecto-22-44");
+});
+
+test("bands: gaps, out-of-range and stale weights never get a pick", () => {
+  assert.deepEqual(findBand(bands, "Sentinel Spectrum Chews", 8.05, "2026-11-13", "2026-11-13"), { kind: "ask_vet", reason: "gap" });
+  assert.deepEqual(findBand(bands, "Sentinel Spectrum Chews", 120, "2026-11-13", "2026-11-13"), { kind: "ask_vet", reason: "above_top_band" });
+  assert.equal(findBand(bands, "Sentinel Spectrum Chews", 21.8, "2026-06-12", "2026-11-13").kind, "reweigh");
+  assert.deepEqual(findBand(bands, "Unknown Product", 21.8, "2026-11-13", "2026-11-13"), { kind: "ask_vet", reason: "no_bands" });
+});
+
+test("scales: CBPI and H5M2 scores are calculated from answers", () => {
+  const q1 = pet.evaluations["eval-2026-Q1"];
+  assert.deepEqual(cbpiScores(q1.cbpi), { painSeverity: 1, painInterference: 1.17 });
+  const q3 = pet.evaluations["eval-2026-Q3"];
+  assert.deepEqual(cbpiScores(q3.cbpi), { painSeverity: 0.5, painInterference: 0.67 });
+  assert.deepEqual(h5m2Score(q3.h5m2), { total: 66, max: 70, acceptable: true });
+  assert.equal(h5m2Score(q1.h5m2).total, 60);
+});
+
+test("allergens: never 'safe' — four honest labels", () => {
+  const screen = (text: string, complete = true) => screenIngredients(text, complete, ["chicken"], allergenSynonyms);
+  assert.equal(screen("Beef, Beef Heart, Chicken Fat, Kelp").label, "contains listed allergen");
+  assert.deepEqual(screen("Beef, Chicken Fat").matched, ["chicken", "chicken fat"]);
+  assert.equal(screen("Beef, poultry by product").label, "contains listed allergen");
+  assert.equal(screen("Venison, Natural Flavors").label, "possible: unclear ingredient");
+  assert.equal(screen("Beef, Beef Liver", false).label, "ingredients incomplete");
+  assert.equal(screen("Beef, Beef Liver, Kelp").label, "no listed match");
+  assert.deepEqual(screen("Beef, Dried Egg Product").related, ["egg", "dried egg product"]);
+  assert.equal(screen("Beef, Dried Egg Product").label, "no listed match", "related terms inform, they don't flag");
+  assert.equal(screenIngredients(products["food-sbf-beef"].ingredientsText, false, ["chicken"], allergenSynonyms).label, "ingredients incomplete");
+});

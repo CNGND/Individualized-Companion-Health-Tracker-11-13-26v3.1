@@ -1,0 +1,968 @@
+{
+  "schemaVersion": "3.1.0",
+  "meta": {
+    "app": "Pet Health & Wellbeing Tracker (template)",
+    "isDemoSeed": true,
+    "containsRealPII": false,
+    "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
+    "exportedAt": "2026-11-12T23:45:00-05:00",
+    "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
+  },
+  "household": {
+    "householdId": "hh_demo_001",
+    "displayName": "[Household Name]",
+    "timezone": "America/Detroit",
+    "zip": "[ZIP]",
+    "members": [
+      {
+        "userId": "user_demo_owner",
+        "displayName": "[Owner Name]",
+        "role": "owner",
+        "email": "[owner@example.com]",
+        "phone": "[(000) 000-0000]"
+      }
+    ],
+    "address": "[Street Address], [City], [State] [ZIP]"
+  },
+  "pets/pet_ivory_demo": {
+    "petId": "pet_ivory_demo",
+    "householdId": "hh_demo_001",
+    "demographics": {
+      "callName": "Ivory",
+      "fullName": "Ivory Moon",
+      "species": "dog",
+      "breedText": "Miniature American Eskimo",
+      "sexStatus": "spayed_female",
+      "sexStatusOptions": [
+        "intact_male",
+        "intact_female",
+        "neutered_male",
+        "spayed_female",
+        "unknown"
+      ],
+      "dateOfBirth": "2018-04-17",
+      "coatColor": "Pure White (Double Coat)",
+      "microchipNumber": "[MICROCHIP-15-DIGIT]",
+      "currentWeightRef": "w-2026-09-15"
+    },
+    "clinics": {
+      "clinic_demo_01": {
+        "clinicName": "[Primary Veterinary Clinic]",
+        "clinicPhone": "[(000) 000-0000]",
+        "clinicAddress": "[Clinic Address]",
+        "clinicPatientId": "[CLINIC-PATIENT-ID]"
+      }
+    },
+    "allergenProfile": {
+      "chicken": {
+        "allergen": "chicken",
+        "severity": "sensitivity",
+        "source": "owner_reported",
+        "since": "2025-12-10",
+        "notes": "Avoid chicken and chicken byproducts. Thriving on beef, fish and venison."
+      }
+    },
+    "records": {
+      "rec-vac-da2pp-2026": {
+        "category": "vaccine",
+        "clinicOriginalText": "DA2P-CPV Adult Yearly Booster",
+        "antigens": [
+          "CDV",
+          "CAV-2",
+          "CPV-2",
+          "CPI"
+        ],
+        "productName": "[Product Name]",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "dateGiven": "2026-08-01",
+        "expirationDate": "2027-08-01",
+        "dose": "1.0 mL SubQ",
+        "route": "SubQ",
+        "clinicRef": "clinic_demo_01",
+        "rabiesTagNumber": null,
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "Core booster. Well tolerated."
+      },
+      "rec-vac-lepto-2026": {
+        "category": "vaccine",
+        "clinicOriginalText": "Leptospirosis Vacc 1 (4-Way Serovar)",
+        "antigens": [
+          "LEPTO-CAN",
+          "LEPTO-GRIP",
+          "LEPTO-ICT",
+          "LEPTO-POM"
+        ],
+        "productName": "[Product Name]",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "dateGiven": "2026-08-01",
+        "expirationDate": "2027-08-01",
+        "dose": "1.0 mL SubQ",
+        "route": "SubQ",
+        "clinicRef": "clinic_demo_01",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "4-way serovars corrected to Canicola, Grippotyphosa, Icterohaemorrhagiae, Pomona (v2 listed hardjo)."
+      },
+      "rec-vac-bord-2026": {
+        "category": "vaccine",
+        "clinicOriginalText": "Bordetella Oral (Kennel Cough)",
+        "antigens": [
+          "BORDETELLA"
+        ],
+        "productName": "[Product Name]",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "dateGiven": "2026-08-01",
+        "expirationDate": "2027-08-01",
+        "dose": "1.0 mL",
+        "route": "oral",
+        "clinicRef": "clinic_demo_01",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "Given into buccal pouch. No sneezing or gagging."
+      },
+      "rec-vac-rabies-2025": {
+        "category": "vaccine",
+        "clinicOriginalText": "Rabies Vac. 3 Yrs",
+        "antigens": [
+          "RABIES"
+        ],
+        "productName": "[Product Name]",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "dateGiven": "2025-08-08",
+        "expirationDate": "2028-08-08",
+        "dose": "1.0 mL SubQ",
+        "route": "SubQ, right hind",
+        "clinicRef": "clinic_demo_01",
+        "rabiesTagNumber": "[RABIES-TAG]",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "3-year certificate. Product left as placeholder because v2 named two different products."
+      },
+      "rec-exam-2026": {
+        "category": "exam",
+        "clinicOriginalText": "Annual Comprehensive Wellness Physical Exam",
+        "dateGiven": "2026-08-01",
+        "expirationDate": "2027-08-01",
+        "clinicRef": "clinic_demo_01",
+        "weightRef": "w-2026-08-01",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "Heart/lungs clear, normal sinus rhythm. Abdomen non-painful. Eyes clear, no lenticular sclerosis. Dental stage 1 tartar."
+      },
+      "rec-exam-2025": {
+        "category": "exam",
+        "clinicOriginalText": "Senior Comprehensive Wellness Physical Exam",
+        "dateGiven": "2025-08-08",
+        "expirationDate": "2026-08-08",
+        "clinicRef": "clinic_demo_01",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        },
+        "notes": "BCS 5/9, coat healthy, oral exam satisfactory."
+      },
+      "rec-lab-2026-02": {
+        "category": "lab",
+        "clinicOriginalText": "Mid-Year Senior Preventative Bloodwork & Chemistry Panel",
+        "dateGiven": "2026-02-14",
+        "expirationDate": "2027-02-14",
+        "clinicRef": "clinic_demo_01",
+        "results": [
+          {
+            "analyte": "ALT",
+            "value": 42,
+            "unit": "U/L",
+            "flag": "normal"
+          },
+          {
+            "analyte": "ALKP",
+            "value": 58,
+            "unit": "U/L",
+            "flag": "normal"
+          },
+          {
+            "analyte": "BUN",
+            "value": null,
+            "unit": "mg/dL",
+            "flag": "normal"
+          },
+          {
+            "analyte": "Creatinine",
+            "value": null,
+            "unit": "mg/dL",
+            "flag": "normal"
+          }
+        ],
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        }
+      },
+      "rec-supp-omega3": {
+        "category": "supplement",
+        "productName": "Wild Alaskan Salmon & Pollock Oil",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": "[YYYY-MM-DD]",
+        "dose": "1 pump (~2 mL)",
+        "frequency": "daily",
+        "slot": "breakfast",
+        "dateGiven": "2026-11-12",
+        "expirationDate": "2026-11-13",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        }
+      },
+      "rec-supp-joint": {
+        "category": "supplement",
+        "productName": "Senior Joint Glucosamine, Chondroitin & MSM Soft Chews",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": "[YYYY-MM-DD]",
+        "dose": "1 chew",
+        "frequency": "daily",
+        "slot": "dinner",
+        "dateGiven": "2026-11-12",
+        "expirationDate": "2026-11-13",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        }
+      },
+      "rec-supp-milkthistle": {
+        "category": "supplement",
+        "productName": "Silymarin / Milk Thistle Complex",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": "[YYYY-MM-DD]",
+        "dose": "50 mg capsule, opened into food",
+        "frequency": "daily",
+        "slot": "breakfast",
+        "dateGiven": "2026-11-12",
+        "expirationDate": "2026-11-13",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        }
+      },
+      "rec-supp-probiotic": {
+        "category": "supplement",
+        "productName": "Canine Prebiotic + Probiotic Digestive Enzymes",
+        "manufacturer": "[Manufacturer]",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": "[YYYY-MM-DD]",
+        "dose": "1/2 scoop",
+        "frequency": "daily",
+        "slot": "split",
+        "dateGiven": "2026-11-12",
+        "expirationDate": "2026-11-13",
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": true
+        }
+      },
+      "rec-parasite-sentinel-2026-11": {
+        "category": "parasite_prevention",
+        "coverage": {
+          "heartworm": true,
+          "intestinalWorms": true,
+          "tapeworms": true,
+          "fleaEggsLarvae": true,
+          "adultFleas": false,
+          "ticks": false
+        },
+        "productName": "Sentinel Spectrum Chews (placeholder entry)",
+        "manufacturer": "Merck Animal Health",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "weightBandRef": "band-sentinelspectrum-8.1-25",
+        "weightAtDosingRef": "w-2026-09-15",
+        "dateGiven": "2026-11-10",
+        "expirationDate": "2026-12-10",
+        "frequency": "monthly",
+        "giveWith": "meal",
+        "rxRequired": true,
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": false
+        },
+        "notes": "Placeholder. Monthly heartworm, intestinal worm and tapeworm prevention; lufenuron stops flea eggs from developing but does not kill adult fleas or ticks, so it is paired with Bravecto.",
+        "suppressAlerts": true
+      },
+      "rec-parasite-bravecto-2026-08": {
+        "category": "parasite_prevention",
+        "coverage": {
+          "heartworm": false,
+          "intestinalWorms": false,
+          "adultFleas": true,
+          "ticks": true
+        },
+        "productName": "Bravecto Chews for Dogs (placeholder entry)",
+        "manufacturer": "Merck Animal Health",
+        "lotNumber": "[LOT]",
+        "lotExpirationDate": null,
+        "weightBandRef": "band-bravecto-9.9-22",
+        "weightAtDosingRef": "w-2026-06-12",
+        "dateGiven": "2026-08-10",
+        "expirationDate": "2026-11-02",
+        "coverageExceptions": [
+          {
+            "pest": "lone star tick (Amblyomma americanum)",
+            "expirationDate": "2026-10-05"
+          }
+        ],
+        "frequency": "every 12 weeks",
+        "giveWith": "meal",
+        "rxRequired": true,
+        "provenance": {
+          "source": "seed",
+          "confirmedByOwner": false
+        },
+        "notes": "Placeholder dates for the demo, not a real dose history. 12-week flea and tick coverage, 8 weeks for lone star ticks. Weight 21.8 lbs is in the >9.9-22 lb band, 0.2 lb under its top edge.",
+        "suppressAlerts": true
+      }
+    },
+    "weights": {
+      "w-2025-12-10": {
+        "date": "2025-12-10",
+        "weightLbs": 21.7,
+        "bcs": 5,
+        "source": "owner_scale"
+      },
+      "w-2025-12-14": {
+        "date": "2025-12-14",
+        "weightLbs": 21.7,
+        "bcs": 5,
+        "source": "owner_scale"
+      },
+      "w-2026-03-10": {
+        "date": "2026-03-10",
+        "weightLbs": 22.0,
+        "bcs": 5,
+        "source": "owner_scale"
+      },
+      "w-2026-03-20": {
+        "date": "2026-03-20",
+        "weightLbs": 22.0,
+        "bcs": 5,
+        "source": "owner_scale"
+      },
+      "w-2026-06-12": {
+        "date": "2026-06-12",
+        "weightLbs": 21.6,
+        "bcs": 5,
+        "source": "owner_scale"
+      },
+      "w-2026-08-01": {
+        "date": "2026-08-01",
+        "weightLbs": 21.8,
+        "bcs": null,
+        "source": "clinic"
+      },
+      "w-2026-09-15": {
+        "date": "2026-09-15",
+        "weightLbs": 21.8,
+        "bcs": 5,
+        "source": "owner_scale"
+      }
+    },
+    "evaluations": {
+      "eval-2025-Q4": {
+        "year": 2025,
+        "quarter": "Q4",
+        "evaluationDate": "2025-12-10",
+        "evaluatedBy": "owner",
+        "h5m2": {
+          "hurt": 9,
+          "hunger": 9,
+          "hydration": 9,
+          "hygiene": 9,
+          "happiness": 9,
+          "mobility": 9,
+          "moreGoodDays": 9
+        },
+        "cbpi": {
+          "worstPain": 1,
+          "leastPain": 0,
+          "averagePain": 1,
+          "currentPain": 0,
+          "generalActivity": 1,
+          "enjoymentOfLife": 0,
+          "abilityToRise": 1,
+          "abilityToWalk": 0,
+          "abilityToRun": 1,
+          "abilityToClimbStairs": 1
+        },
+        "wsava": {
+          "bcs": 5,
+          "mcs": "normal",
+          "weightRef": "w-2025-12-10"
+        },
+        "observations": {
+          "liver": {
+            "gumColor": "pink",
+            "scleralJaundice": false,
+            "toxicExposure": false,
+            "hydrationOk": true
+          },
+          "gi": {
+            "fecalScorePurina": 2,
+            "vomiting": "none",
+            "appetite": "normal"
+          },
+          "dental": {
+            "periodontalStage": 1,
+            "calculus": "mild",
+            "gingivitis": "none",
+            "oralPain": false,
+            "homeCare": "Regular dental checks."
+          }
+        },
+        "notes": "Post-summer follow-up. Diet chicken-free freeze-dried raw."
+      },
+      "eval-2026-Q1": {
+        "year": 2026,
+        "quarter": "Q1",
+        "evaluationDate": "2026-03-20",
+        "evaluatedBy": "owner",
+        "h5m2": {
+          "hurt": 8,
+          "hunger": 9,
+          "hydration": 8,
+          "hygiene": 9,
+          "happiness": 9,
+          "mobility": 8,
+          "moreGoodDays": 9
+        },
+        "cbpi": {
+          "worstPain": 2,
+          "leastPain": 0,
+          "averagePain": 1,
+          "currentPain": 1,
+          "generalActivity": 1,
+          "enjoymentOfLife": 0,
+          "abilityToRise": 2,
+          "abilityToWalk": 1,
+          "abilityToRun": 1,
+          "abilityToClimbStairs": 2
+        },
+        "wsava": {
+          "bcs": 5,
+          "mcs": "normal",
+          "weightRef": "w-2026-03-20"
+        },
+        "observations": {
+          "liver": {
+            "gumColor": "pink",
+            "scleralJaundice": false,
+            "toxicExposure": false,
+            "hydrationOk": true
+          },
+          "gi": {
+            "fecalScorePurina": 3,
+            "vomiting": "rare (monthly)",
+            "appetite": "normal"
+          },
+          "dental": {
+            "periodontalStage": 1,
+            "calculus": "mild",
+            "gingivitis": "mild",
+            "oralPain": false,
+            "homeCare": "Dental wipes and chews."
+          }
+        },
+        "notes": "Cold-weather morning stiffness; joint chew added with improvement."
+      },
+      "eval-2026-Q2": {
+        "year": 2026,
+        "quarter": "Q2",
+        "evaluationDate": "2026-06-12",
+        "evaluatedBy": "owner",
+        "h5m2": {
+          "hurt": 9,
+          "hunger": 9,
+          "hydration": 9,
+          "hygiene": 9,
+          "happiness": 9,
+          "mobility": 9,
+          "moreGoodDays": 9
+        },
+        "cbpi": {
+          "worstPain": 1,
+          "leastPain": 0,
+          "averagePain": 1,
+          "currentPain": 0,
+          "generalActivity": 1,
+          "enjoymentOfLife": 0,
+          "abilityToRise": 1,
+          "abilityToWalk": 0,
+          "abilityToRun": 1,
+          "abilityToClimbStairs": 1
+        },
+        "wsava": {
+          "bcs": 5,
+          "mcs": "normal",
+          "weightRef": "w-2026-06-12"
+        },
+        "observations": {
+          "liver": {
+            "gumColor": "pink",
+            "scleralJaundice": false,
+            "toxicExposure": false,
+            "hydrationOk": true
+          },
+          "gi": {
+            "fecalScorePurina": 2,
+            "vomiting": "none",
+            "appetite": "normal"
+          },
+          "dental": {
+            "periodontalStage": 1,
+            "calculus": "mild",
+            "gingivitis": "mild",
+            "oralPain": false,
+            "homeCare": "Dental water additive and brushing."
+          }
+        },
+        "notes": "Venison recipe added to rotation. Excellent acceptance."
+      },
+      "eval-2026-Q3": {
+        "year": 2026,
+        "quarter": "Q3",
+        "evaluationDate": "2026-09-15",
+        "evaluatedBy": "owner, reviewed with vet",
+        "h5m2": {
+          "hurt": 9,
+          "hunger": 9,
+          "hydration": 9,
+          "hygiene": 10,
+          "happiness": 10,
+          "mobility": 9,
+          "moreGoodDays": 10
+        },
+        "cbpi": {
+          "worstPain": 1,
+          "leastPain": 0,
+          "averagePain": 1,
+          "currentPain": 0,
+          "generalActivity": 1,
+          "enjoymentOfLife": 0,
+          "abilityToRise": 1,
+          "abilityToWalk": 0,
+          "abilityToRun": 1,
+          "abilityToClimbStairs": 1
+        },
+        "wsava": {
+          "bcs": 5,
+          "mcs": "normal",
+          "weightRef": "w-2026-09-15"
+        },
+        "observations": {
+          "liver": {
+            "gumColor": "pink",
+            "scleralJaundice": false,
+            "toxicExposure": false,
+            "hydrationOk": true
+          },
+          "gi": {
+            "fecalScorePurina": 2,
+            "vomiting": "none",
+            "appetite": "normal"
+          },
+          "dental": {
+            "periodontalStage": 1,
+            "calculus": "mild",
+            "gingivitis": "mild",
+            "oralPain": false,
+            "homeCare": "Enzymatic toothpaste 3x/week + recreational marrow bones."
+          }
+        },
+        "notes": "Vibrant and playful. Beef and fish recipes digested with no GI signs."
+      }
+    },
+    "feedingPlan": {
+      "dailyRationCups": 1.0,
+      "slots": {
+        "breakfast": {
+          "cups": 0.5,
+          "targetLocalTime": "08:00"
+        },
+        "dinner": {
+          "cups": 0.5,
+          "targetLocalTime": "18:00"
+        }
+      },
+      "note": "Owner-confirmed 0.5 cup AM / 0.5 cup PM (1.0 cup/day). Earlier records used 1.5 cups/day."
+    },
+    "inventory": {
+      "bags": {
+        "bag-2026-11-12-sbf-beef": {
+          "productRef": "food-sbf-beef",
+          "sizeOz": 48,
+          "openedDate": "2026-11-12",
+          "lotNumber": "[LOT FROM BAG]",
+          "bestByDate": "[YYYY-MM-DD]",
+          "status": "open"
+        }
+      },
+      "unopenedBags": 0,
+      "safetyBufferDays": 3
+    },
+    "retailerPrefs": {
+      "chewy": {
+        "leadTimeDays": 3,
+        "autoship": false
+      },
+      "amazon": {
+        "leadTimeDays": 2,
+        "autoship": false
+      },
+      "local-premier": {
+        "leadTimeDays": 0,
+        "autoship": false
+      }
+    }
+  },
+  "pets/pet_ivory_demo/ledger/2026-11": {
+    "month": "2026-11",
+    "entryCount": 2,
+    "capacity": 200,
+    "entries": {
+      "pet_ivory_demo_2026-11-12_breakfast": {
+        "type": "feeding.logged",
+        "slot": "breakfast",
+        "localDate": "2026-11-12",
+        "loggedAt": "2026-11-12T08:00:00-05:00",
+        "bagRef": "bag-2026-11-12-sbf-beef",
+        "amountCups": 0.5,
+        "amountOz": 0.763,
+        "by": "user_demo_owner",
+        "device": "demo",
+        "via": "button"
+      },
+      "pet_ivory_demo_2026-11-12_dinner": {
+        "type": "feeding.logged",
+        "slot": "dinner",
+        "localDate": "2026-11-12",
+        "loggedAt": "2026-11-12T18:00:00-05:00",
+        "bagRef": "bag-2026-11-12-sbf-beef",
+        "amountCups": 0.5,
+        "amountOz": 0.763,
+        "by": "user_demo_owner",
+        "device": "demo",
+        "via": "quick_care_modal"
+      }
+    }
+  },
+  "exportSnapshot": {
+    "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
+    "asOfLocalDate": "2026-11-12",
+    "timezone": "America/Detroit",
+    "feedingStatus": {
+      "breakfast": "pet_ivory_demo_2026-11-12_breakfast",
+      "dinner": "pet_ivory_demo_2026-11-12_dinner"
+    },
+    "openBagRemainingOz": 46.47,
+    "daysOfFoodOnHand": 30.44,
+    "projectedRunOutDate": "2026-12-12"
+  },
+  "catalog/products": {
+    "food-sbf-beef": {
+      "brand": "Shepherd Boy Farms",
+      "name": "Freeze-Dried Raw Beef Recipe",
+      "species": [
+        "dog"
+      ],
+      "format": "freeze_dried_raw",
+      "ingredientsText": "[Paste the full ingredient list from the bag label]",
+      "ingredientsComplete": false,
+      "densityOzPerCup": 1.5267,
+      "sizesOz": [
+        14,
+        48
+      ]
+    },
+    "food-sbf-fish": {
+      "brand": "Shepherd Boy Farms",
+      "name": "Freeze-Dried Raw Fish & Salmon Recipe",
+      "species": [
+        "dog"
+      ],
+      "format": "freeze_dried_raw",
+      "ingredientsText": "[Full ingredient list]",
+      "ingredientsComplete": false,
+      "densityOzPerCup": null,
+      "sizesOz": [
+        48
+      ]
+    },
+    "food-sbf-venison": {
+      "brand": "Shepherd Boy Farms",
+      "name": "Freeze-Dried Raw Venison Recipe",
+      "species": [
+        "dog"
+      ],
+      "format": "freeze_dried_raw",
+      "ingredientsText": "[Full ingredient list]",
+      "ingredientsComplete": false,
+      "densityOzPerCup": null,
+      "sizesOz": [
+        48
+      ]
+    }
+  },
+  "catalog/offers": {
+    "offer-sbf-beef-48-chewy": {
+      "productRef": "food-sbf-beef",
+      "retailer": "chewy",
+      "sizeOz": 48,
+      "price": 104.95,
+      "autoship": false,
+      "region": "US-national",
+      "source": "manual",
+      "fetchedAt": "2026-10-19T12:00:00-04:00",
+      "expireAt": "2026-10-20T12:00:00-04:00",
+      "url": null,
+      "isPlaceholder": true
+    },
+    "offer-sbf-beef-48-chewy-autoship": {
+      "productRef": "food-sbf-beef",
+      "retailer": "chewy",
+      "sizeOz": 48,
+      "price": 99.7,
+      "autoship": true,
+      "region": "US-national",
+      "source": "manual",
+      "fetchedAt": "2026-10-19T12:00:00-04:00",
+      "expireAt": "2026-10-20T12:00:00-04:00",
+      "url": null,
+      "isPlaceholder": true
+    },
+    "offer-sbf-beef-48-amazon": {
+      "productRef": "food-sbf-beef",
+      "retailer": "amazon",
+      "sizeOz": 48,
+      "price": 104.95,
+      "autoship": false,
+      "region": "US-national",
+      "source": "manual",
+      "fetchedAt": "2026-10-19T12:00:00-04:00",
+      "expireAt": "2026-10-20T12:00:00-04:00",
+      "url": null,
+      "isPlaceholder": true
+    },
+    "offer-sbf-beef-48-premier": {
+      "productRef": "food-sbf-beef",
+      "retailer": "local-premier",
+      "sizeOz": 48,
+      "price": 102.99,
+      "autoship": false,
+      "region": "zip:[ZIP]",
+      "source": "manual",
+      "fetchedAt": "2026-10-19T12:00:00-04:00",
+      "expireAt": "2026-10-20T12:00:00-04:00",
+      "url": null,
+      "isPlaceholder": true
+    }
+  },
+  "recalls": {},
+  "dictionaries": {
+    "antigens": {
+      "CDV": "Canine distemper virus",
+      "CAV-2": "Canine adenovirus type 2 (covers hepatitis / CAV-1)",
+      "CPV-2": "Canine parvovirus",
+      "CPI": "Canine parainfluenza",
+      "RABIES": "Rabies",
+      "LEPTO-CAN": "Leptospira Canicola",
+      "LEPTO-GRIP": "Leptospira Grippotyphosa",
+      "LEPTO-ICT": "Leptospira Icterohaemorrhagiae",
+      "LEPTO-POM": "Leptospira Pomona",
+      "BORDETELLA": "Bordetella bronchiseptica",
+      "FVR": "Feline viral rhinotracheitis (FHV-1)",
+      "FCV": "Feline calicivirus",
+      "FPV": "Feline panleukopenia",
+      "FeLV": "Feline leukemia virus"
+    },
+    "vaccineAliases": {
+      "DA2PP": [
+        "CDV",
+        "CAV-2",
+        "CPV-2",
+        "CPI"
+      ],
+      "DHPP": [
+        "CDV",
+        "CAV-2",
+        "CPV-2",
+        "CPI"
+      ],
+      "DAPP": [
+        "CDV",
+        "CAV-2",
+        "CPV-2",
+        "CPI"
+      ],
+      "DA2P-CPV": [
+        "CDV",
+        "CAV-2",
+        "CPV-2",
+        "CPI"
+      ],
+      "DHP": [
+        "CDV",
+        "CAV-2",
+        "CPV-2"
+      ],
+      "FVRCP": [
+        "FVR",
+        "FCV",
+        "FPV"
+      ],
+      "LEPTO 4": [
+        "LEPTO-CAN",
+        "LEPTO-GRIP",
+        "LEPTO-ICT",
+        "LEPTO-POM"
+      ]
+    },
+    "vaccineAliasNote": "Unknown clinic text or SKUs go to an owner-review queue and are never guessed. Confirm DA2P-CPV includes parainfluenza against the clinic invoice.",
+    "allergenSynonyms": {
+      "chicken": {
+        "match": [
+          "chicken",
+          "chicken meal",
+          "chicken fat",
+          "chicken broth",
+          "chicken liver",
+          "chicken heart",
+          "chicken by-product",
+          "hydrolyzed chicken",
+          "poultry",
+          "poultry meal",
+          "poultry fat",
+          "poultry by-product"
+        ],
+        "unknown": [
+          "natural flavor",
+          "natural flavors",
+          "animal fat",
+          "animal digest",
+          "meat meal",
+          "meat by-products"
+        ],
+        "related_optional": [
+          "egg",
+          "dried egg product",
+          "turkey",
+          "duck"
+        ]
+      }
+    },
+    "weightBands": {
+      "band-sentinelspectrum-2-8": {
+        "product": "Sentinel Spectrum Chews",
+        "species": "dog",
+        "minLbs": 2.0,
+        "maxLbs": 8.0,
+        "minInclusive": true,
+        "maxInclusive": true
+      },
+      "band-sentinelspectrum-8.1-25": {
+        "product": "Sentinel Spectrum Chews",
+        "species": "dog",
+        "minLbs": 8.1,
+        "maxLbs": 25.0,
+        "minInclusive": true,
+        "maxInclusive": true
+      },
+      "band-sentinelspectrum-25.1-50": {
+        "product": "Sentinel Spectrum Chews",
+        "species": "dog",
+        "minLbs": 25.1,
+        "maxLbs": 50.0,
+        "minInclusive": true,
+        "maxInclusive": true
+      },
+      "band-sentinelspectrum-50.1-100": {
+        "product": "Sentinel Spectrum Chews",
+        "species": "dog",
+        "minLbs": 50.1,
+        "maxLbs": 100.0,
+        "minInclusive": true,
+        "maxInclusive": true
+      },
+      "band-bravecto-4.4-9.9": {
+        "product": "Bravecto Chews",
+        "species": "dog",
+        "minLbs": 4.4,
+        "maxLbs": 9.9,
+        "minInclusive": true,
+        "maxInclusive": true
+      },
+      "band-bravecto-9.9-22": {
+        "product": "Bravecto Chews",
+        "species": "dog",
+        "minLbs": 9.9,
+        "maxLbs": 22.0,
+        "minInclusive": false,
+        "maxInclusive": true
+      },
+      "band-bravecto-22-44": {
+        "product": "Bravecto Chews",
+        "species": "dog",
+        "minLbs": 22.0,
+        "maxLbs": 44.0,
+        "minInclusive": false,
+        "maxInclusive": true
+      },
+      "band-bravecto-44-88": {
+        "product": "Bravecto Chews",
+        "species": "dog",
+        "minLbs": 44.0,
+        "maxLbs": 88.0,
+        "minInclusive": false,
+        "maxInclusive": true
+      },
+      "band-bravecto-88-123": {
+        "product": "Bravecto Chews",
+        "species": "dog",
+        "minLbs": 88.0,
+        "maxLbs": 123.0,
+        "minInclusive": false,
+        "maxInclusive": true
+      }
+    },
+    "weightBandNote": "Bands copied from manufacturer labels with inclusive/exclusive edges. Weights in a gap (e.g. 8.05 lbs for Sentinel Spectrum), above the top band, or within 0.5 lb of a band edge show a 'confirm with your vet' prompt, never an automatic pick."
+  },
+  "removedFromV2": [
+    "Liver, GI and Dental numeric 'score' fields (not validated instruments; observations kept)",
+    "All four v2 recall entries and their FDA reference numbers (not real FDA notices)",
+    "Amazon ASIN and every retailer URL that could not be verified",
+    "Owner name, address, phone, microchip number, clinic patient ID",
+    "status fields on records (now calculated from expirationDate)",
+    "morningFedToday / eveningFedToday booleans (now calculated from the ledger)",
+    "chickenAvoided on each evaluation (moved to pet allergenProfile)",
+    "currentBagRemainingOz counter (now calculated from bag + ledger)",
+    "NexGard PLUS record (replaced by Sentinel Spectrum + Bravecto placeholders)"
+  ]
+}
