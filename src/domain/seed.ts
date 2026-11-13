@@ -1,0 +1,126 @@
+// Reads the seed file into typed pieces and checks it against the plan's rules.
+// Phase 0 deliverable: "the v2 backup imports and every correction shows up".
+
+import type { AllergenSynonyms, LedgerMonth, Offer, Pet, Product, Seed, WeightBand } from "./types.ts";
+
+export interface SeedParts {
+  seed: Seed;
+  pet: Pet;
+  ledger: LedgerMonth;
+  products: Record<string, Product>;
+  offers: Record<string, Offer>;
+  bands: Record<string, WeightBand>;
+  allergenSynonyms: Record<string, AllergenSynonyms>;
+  vaccineAliases: Record<string, string[]>;
+  antigens: Record<string, string>;
+  timezone: string;
+}
+
+export function splitSeed(seed: Seed): SeedParts {
+  const petKey = Object.keys(seed).find((k) => /^pets\/[^/]+$/.test(k));
+  const ledgerKey = Object.keys(seed).find((k) => /^pets\/[^/]+\/ledger\/\d{4}-\d{2}$/.test(k));
+  if (!petKey || !ledgerKey) throw new Error("Seed is missing a pets/{id} document or its ledger month");
+  const dictionaries = seed.dictionaries as Record<string, unknown>;
+  return {
+    seed,
+    pet: seed[petKey] as Pet,
+    ledger: seed[ledgerKey] as LedgerMonth,
+    products: seed["catalog/products"] as Record<string, Product>,
+    offers: seed["catalog/offers"] as Record<string, Offer>,
+    bands: dictionaries.weightBands as Record<string, WeightBand>,
+    allergenSynonyms: dictionaries.allergenSynonyms as Record<string, AllergenSynonyms>,
+    vaccineAliases: dictionaries.vaccineAliases as Record<string, string[]>,
+    antigens: dictionaries.antigens as Record<string, string>,
+    timezone: seed.household.timezone
+  };
+}
+
+export interface Issue {
+  level: "error" | "warning";
+  where: string;
+  message: string;
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const PLACEHOLDER = /^\[.*\]$/;
+
+/** Checks the plan's rules. Errors fail CI; warnings are listed in the report. */
+export function validateSeed(seed: Seed): Issue[] {
+  const issues: Issue[] = [];
+  const err = (where: string, message: string) => issues.push({ level: "error", where, message });
+  const warn = (where: string, message: string) => issues.push({ level: "warning", where, message });
+
+  if (!seed.meta.isDemoSeed) err("meta", "Seed must be flagged isDemoSeed: true");
+  if (seed.meta.containsRealPII) err("meta", "Seed must not contain real PII");
+
+  // PII: anything that looks like a real phone, email, or 15-digit microchip.
+  const text = JSON.stringify(seed);
+  if (/\(\d{3}\)\s?\d{3}-\d{4}/.test(text.replaceAll("(000) 000-0000", ""))) err("PII", "Found a real-looking phone number");
+  if (/[A-Za-z0-9._%+-]+@(?!example\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) err("PII", "Found a real-looking email address");
+  if (/"\d{15}"/.test(text)) err("PII", "Found a 15-digit number (microchip?)");
+
+  const { pet, ledger, products, bands, allergenSynonyms } = splitSeed(seed);
+
+  // Sex status options (plan D6).
+  for (const s of ["intact_male", "intact_female", "neutered_male", "spayed_female", "unknown"]) {
+    if (!pet.demographics.sexStatusOptions.includes(s as never)) err("demographics", `Missing sex status option ${s}`);
+  }
+  if (!pet.weights[pet.demographics.currentWeightRef]) err("demographics", "currentWeightRef points to no weight");
+
+  // Records (plan D7, D8, section 4).
+  for (const [id, r] of Object.entries(pet.records)) {
+    const where = `records.${id}`;
+    if (!ISO_DATE.test(r.dateGiven) || !ISO_DATE.test(r.expirationDate)) err(where, "dateGiven/expirationDate must be YYYY-MM-DD");
+    else if (r.expirationDate < r.dateGiven) err(where, "expirationDate is before dateGiven");
+    if ("status" in r) err(where, "status must not be stored (it is calculated)");
+    if (r.category === "vaccine" && !(r.antigens && r.antigens.length)) err(where, "vaccine has no antigens");
+    if (r.category === "vaccine" && !r.clinicOriginalText) err(where, "vaccine must keep clinicOriginalText");
+    if (["vaccine", "parasite_prevention", "supplement"].includes(r.category)) {
+      for (const f of ["productName", "manufacturer", "lotNumber"] as const) {
+        if (!r[f]) err(where, `missing ${f}`);
+      }
+    }
+    if (r.weightBandRef && !bands[r.weightBandRef]) err(where, `weightBandRef ${r.weightBandRef} not found`);
+    if (r.weightAtDosingRef && !pet.weights[r.weightAtDosingRef]) err(where, `weightAtDosingRef ${r.weightAtDosingRef} not found`);
+    if (r.category === "parasite_prevention" && r.provenance.source === "seed" && !r.suppressAlerts) {
+      warn(where, "seed parasite record without suppressAlerts will raise real alerts in demo mode");
+    }
+  }
+
+  // Evaluations: no stored scores, weights by reference (D9, D11, D12).
+  for (const [id, e] of Object.entries(pet.evaluations)) {
+    if (!pet.weights[e.wsava.weightRef]) err(`evaluations.${id}`, "wsava.weightRef points to no weight");
+    if (JSON.stringify(e).includes('"score"')) err(`evaluations.${id}`, "numeric organ scores were removed (D9)");
+    if (JSON.stringify(e).includes("chickenAvoided")) err(`evaluations.${id}`, "chickenAvoided moved to allergenProfile (D12)");
+  }
+
+  // Ledger (section 2.1, 3).
+  const monthOk = Object.values(ledger.entries).every((e) => e.localDate.startsWith(ledger.month));
+  if (!monthOk) err("ledger", `entries outside month ${ledger.month}`);
+  if (ledger.entryCount !== Object.keys(ledger.entries).length) err("ledger", "entryCount does not match entries");
+  for (const [id, e] of Object.entries(ledger.entries)) {
+    if (e.bagRef && !pet.inventory.bags[e.bagRef]) err(`ledger.${id}`, `bagRef ${e.bagRef} not found`);
+  }
+  if (JSON.stringify(pet).includes("FedToday")) err("pet", "fed-today booleans must not be stored");
+
+  // Food.
+  for (const [id, b] of Object.entries(pet.inventory.bags)) {
+    const p = products[b.productRef];
+    if (!p) err(`inventory.bags.${id}`, `productRef ${b.productRef} not found`);
+    else if (!p.densityOzPerCup) err(`catalog/products.${b.productRef}`, "open bag's product needs densityOzPerCup");
+    if (PLACEHOLDER.test(b.lotNumber)) warn(`inventory.bags.${id}`, "lot number is a placeholder; recall matching needs the real lot");
+  }
+  for (const [id, p] of Object.entries(products)) {
+    if (!p.ingredientsComplete) warn(`catalog/products.${id}`, "ingredient list incomplete; allergen screen will say so");
+  }
+  for (const a of Object.keys(pet.allergenProfile)) {
+    if (!allergenSynonyms[a]) err("allergenProfile", `no synonym list for ${a}`);
+  }
+  for (const [id, o] of Object.entries(seed["catalog/offers"] as Record<string, Offer>)) {
+    if (!o.source || !o.fetchedAt || !o.expireAt) err(`catalog/offers.${id}`, "offers need source, fetchedAt and expireAt");
+    if (o.url && /amazon\.com\/.*dp\//.test(o.url)) err(`catalog/offers.${id}`, "unverified Amazon ASIN URLs were removed (D9)");
+  }
+  if (Object.keys((seed.recalls as object) ?? {}).length > 0) err("recalls", "recalls must start empty (only live FDA data)");
+
+  return issues;
+}

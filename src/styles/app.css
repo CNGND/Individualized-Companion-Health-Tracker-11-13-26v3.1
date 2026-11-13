@@ -1,0 +1,80 @@
+@import "./tokens.css";
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+}
+h1, h2 { font-family: var(--font-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.25rem; margin-bottom: 12px; }
+.num { font-family: var(--font-num); font-weight: 300; font-variant-numeric: tabular-nums; }
+.muted { color: var(--sage-deep); }
+.small { font-size: 0.875rem; }
+
+.app { max-width: 1080px; margin: 0 auto; padding: 16px 16px 112px; }
+.header { padding: 24px 0 16px; }
+.grid { display: grid; gap: var(--gap); grid-template-columns: 1fr; }
+@media (min-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--sage) 45%, transparent);
+}
+.card.wide { grid-column: 1 / -1; }
+.card { min-width: 0; }
+.table-wrap { overflow-x: auto; }
+
+.banner {
+  background: var(--demo);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap;
+}
+
+/* Status chips: soft tint fill + ink text; the word carries meaning, not just color. */
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border-radius: 999px; padding: 2px 10px; font-size: 0.875rem; color: var(--ink);
+  white-space: nowrap;
+}
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.chip.current { background: var(--seafoam); } .chip.current::before { background: var(--seafoam-deep); }
+.chip.due_soon { background: var(--amber); }  .chip.due_soon::before { background: var(--amber-deep); }
+.chip.overdue, .chip.gap { background: var(--rose); } .chip.overdue::before, .chip.gap::before { background: var(--rose-deep); }
+.chip.action { background: var(--lilac); }    .chip.action::before { background: var(--lilac-deep); }
+.chip.demo, .chip.none, .chip.replaced { background: var(--demo); }
+.chip.demo::before, .chip.none::before, .chip.replaced::before { background: var(--sage-deep); }
+
+.btn {
+  min-height: var(--touch); padding: 0 18px; border-radius: 12px; border: 0;
+  font: 500 1rem var(--font-body); cursor: pointer;
+}
+.btn.primary { background: var(--lilac-deep); color: #fff; }
+.btn.secondary { background: transparent; color: var(--lilac-deep); border: 1.5px solid var(--lilac-deep); }
+.btn:focus-visible { outline: 3px solid var(--lilac-deep); outline-offset: 2px; }
+
+.rows { display: grid; gap: 10px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.stat { font-size: 2rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+th { text-align: left; font-weight: 500; color: var(--sage-deep); padding: 6px 8px 6px 0; }
+td { padding: 8px 8px 8px 0; border-top: 1px solid color-mix(in srgb, var(--sage) 40%, transparent); vertical-align: top; }
+
+/* Quick Care: one tap from anywhere. */
+.fab {
+  position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom));
+  min-height: 56px; padding: 0 22px; border-radius: 28px; border: 0;
+  background: var(--lilac-deep); color: #fff; font: 500 1rem var(--font-body);
+  box-shadow: 0 6px 18px rgb(44 58 51 / 0.22); cursor: pointer;
+}
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgb(44 58 51 / 0.4);
+  display: flex; align-items: flex-end; justify-content: center; padding: 16px;
+}
+.modal { background: var(--surface); border-radius: 20px; padding: 24px; width: min(480px, 100%); }

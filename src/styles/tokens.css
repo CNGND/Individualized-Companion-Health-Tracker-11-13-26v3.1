@@ -1,0 +1,24 @@
+/* Design tokens: calm palette (docs/PLAN.md section 11).
+   Soft tints are fills; deep shades are text/icons on canvas or surface only.
+   Every text pair here passes WCAG AA (4.5:1). */
+:root {
+  --canvas: #eef2eb;        /* Sage Mist */
+  --surface: #fafbf8;
+  --ink: #2c3a33;           /* Deep Moss: 10.5 on canvas */
+  --sage: #a3b59b;          /* decorative only (dividers) */
+  --sage-deep: #4f6248;     /* secondary text, input borders: 5.8 */
+
+  --seafoam: #8fd1be;       --seafoam-deep: #2d6b5c;  /* healthy / current */
+  --amber: #e8b062;         --amber-deep: #7a4e12;    /* par, reorder, due soon */
+  --lilac: #cdbfe6;         --lilac-deep: #56428a;    /* clinical actions, primary buttons */
+  --rose: #f2d4d7;          --rose-deep: #8e3b46;     /* overdue, recall match */
+  --demo: #e3e6e0;                                    /* demo / placeholder data */
+
+  --font-display: "Bodoni Moda", Georgia, serif;
+  --font-body: "Jost", system-ui, sans-serif;
+  --font-num: "Montserrat", system-ui, sans-serif;
+
+  --radius: 14px;
+  --gap: 16px;
+  --touch: 44px;
+}

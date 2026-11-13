@@ -1,0 +1,28 @@
+name: Recall poller
+
+# Phase 4 job, scaffolded now so the schedule and secrets are ready.
+# Runs in dry-run mode (prints matches, writes nothing) until the
+# FIREBASE_SERVICE_ACCOUNT repository secret is added.
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours, off the hour to avoid peak queueing
+  workflow_dispatch: {}
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    env:
+      HAS_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Firestore admin SDK (only when writing)
+        if: ${{ env.HAS_SA == 'true' }}
+        run: npm install --no-save firebase-admin
+      - name: Poll openFDA and match brands
+        run: npm run recall-poll
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          OPENFDA_API_KEY: ${{ secrets.OPENFDA_API_KEY }}

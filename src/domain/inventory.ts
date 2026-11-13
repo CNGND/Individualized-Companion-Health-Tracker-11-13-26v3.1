@@ -1,0 +1,76 @@
+// Inventory is calculated from bags + ledger, never stored as a counter.
+// See docs/PLAN.md sections 3.2 and 3.3.
+
+import type { Bag, FeedingPlan, LedgerEntry } from "./types.ts";
+import { addDays, round } from "./dates.ts";
+import { isVoided } from "./feeding.ts";
+
+export function dailyRationOz(plan: FeedingPlan, densityOzPerCup: number): number {
+  const cups = Object.values(plan.slots).reduce((sum, s) => sum + s.cups, 0);
+  return cups * densityOzPerCup;
+}
+
+export function ozFedFromBag(bagId: string, entries: Record<string, LedgerEntry>): number {
+  return Object.entries(entries)
+    .filter(([id, e]) => e.type === "feeding.logged" && e.bagRef === bagId && !isVoided(entries, id))
+    .reduce((sum, [, e]) => sum + (e.amountOz ?? 0), 0);
+}
+
+export function bagRemainingOz(bagId: string, bag: Bag, entries: Record<string, LedgerEntry>): number {
+  return Math.max(0, bag.sizeOz - ozFedFromBag(bagId, entries));
+}
+
+export interface ReorderPoint {
+  retailer: string;
+  leadTimeDays: number;
+  reorderPointOz: number;
+  reorderByDate: string;
+  alreadyBelow: boolean;
+}
+
+export interface InventorySummary {
+  remainingOz: number;
+  dailyOz: number;
+  daysOnHand: number;
+  runOutDate: string;
+  reorder: ReorderPoint[];
+}
+
+/**
+ * asOf is the last local day whose meals are already counted (normally today
+ * once its meals are logged). Days are counted forward from the end of asOf.
+ */
+export function inventorySummary(params: {
+  bags: Record<string, Bag>;
+  entries: Record<string, LedgerEntry>;
+  plan: FeedingPlan;
+  densityOzPerCup: number;
+  safetyBufferDays: number;
+  retailers: Record<string, { leadTimeDays: number }>;
+  asOf: string;
+}): InventorySummary {
+  const { bags, entries, plan, densityOzPerCup, safetyBufferDays, retailers, asOf } = params;
+  const remainingOz = Object.entries(bags)
+    .filter(([, b]) => b.status !== "finished")
+    .reduce((sum, [id, b]) => sum + bagRemainingOz(id, b, entries), 0);
+  const dailyOz = dailyRationOz(plan, densityOzPerCup);
+  const daysOnHand = dailyOz > 0 ? remainingOz / dailyOz : Infinity;
+  const reorder = Object.entries(retailers).map(([retailer, r]) => {
+    const reorderPointOz = (r.leadTimeDays + safetyBufferDays) * dailyOz;
+    const daysUntil = (remainingOz - reorderPointOz) / dailyOz;
+    return {
+      retailer,
+      leadTimeDays: r.leadTimeDays,
+      reorderPointOz: round(reorderPointOz),
+      reorderByDate: addDays(asOf, Math.max(0, Math.floor(daysUntil))),
+      alreadyBelow: daysUntil <= 0
+    };
+  });
+  return {
+    remainingOz: round(remainingOz),
+    dailyOz: round(dailyOz, 4),
+    daysOnHand: round(daysOnHand),
+    runOutDate: addDays(asOf, Math.floor(daysOnHand)),
+    reorder: reorder.sort((a, b) => a.reorderByDate.localeCompare(b.reorderByDate))
+  };
+}
