@@ -16,7 +16,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D2 | **Firebase Spark plan ($0, no card)**: Firestore with offline persistence, Auth, Hosting, FCM. **Scheduled jobs run in GitHub Actions**, not Cloud Functions (see §2.3). | `localStorage` only |
 | D2b | **Toolchain**: GitHub repo + Codespaces (cloud dev box) + Copilot as the coding assistant. Claude Whiteboard for architecture. | — |
 | D3 | **Dogs and cats from day one.** Species decides the vaccine dictionary, scales and weight bands. | Dog-only, Ivory-hardcoded |
-| D4 | **Template, no PII in the build.** Seed data is flagged `isDemoSeed: true` and never syncs as real data. | Hardcoded 9/Tel records |
+| D4 | **Template, no PII in the build.** Seed data is flagged `isDemoSeed: true` and never syncs as real data. | Hardcoded clinic records |
 | D5 | **Breed is free text** (`breedText`). No AKC or TICA list. | AKC/TICA picklists |
 | D6 | **Sex status**: intact male, intact female, neutered male, spayed female, unknown | Spayed/neutered only |
 | D7 | **`expirationDate` = when the efficacy of that dose ends** (vaccine immunity window, med coverage window, supplement daily dose). The package's own expiry is a separate field, `lotExpirationDate`. | Field meant three things |
