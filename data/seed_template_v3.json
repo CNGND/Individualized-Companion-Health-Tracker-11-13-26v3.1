@@ -1,12 +1,17 @@
 {
-  "schemaVersion": "3.2.0",
+  "schemaVersion": "3.3.0",
   "meta": {
     "app": "Pet Health & Wellbeing Tracker (template)",
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-13T17:00:00-05:00",
-    "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
+    "exportedAt": "2026-11-16T23:00:00-05:00",
+    "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources.",
+    "changes": [
+      "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
+      "3.2.0 (11/16): ledger grouped by day (days.YYYY-MM-DD.entryId) with archivedDays, so one past day can be archived and food left stays exact",
+      "3.3.0 (11/16): users/{uid} document with notificationPrefs (master switch, alert types, due-date lead days, as found / daily / weekly)"
+    ]
   },
   "household": {
     "householdId": "hh_demo_001",
@@ -23,6 +28,23 @@
       }
     ],
     "address": "[Street Address], [City], [State] [ZIP]"
+  },
+  "users/user_demo_owner": {
+    "displayName": "[Owner Name]",
+    "notificationPrefs": {
+      "enabled": true,
+      "kinds": {
+        "dueDate": true,
+        "reorder": true,
+        "recall": true
+      },
+      "frequency": "daily",
+      "digestHour": 8,
+      "weeklyDay": 0,
+      "dueLeadDays": 7,
+      "recallsRightAway": true
+    },
+    "comment": "Defaults from src/domain/notifications.ts. Each household member has their own users/{uid} document."
   },
   "pets/pet_ivory_demo": {
     "petId": "pet_ivory_demo",
@@ -694,7 +716,7 @@
     "lastEntryId": "pet_ivory_demo_2026-11-13_breakfast"
   },
   "exportSnapshot": {
-    "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
+    "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone. No meals have been logged after 11/13 breakfast in this seed.",
     "asOfLocalDate": "2026-11-13",
     "timezone": "America/Detroit",
     "feedingStatus": {
