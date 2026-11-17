@@ -1,5 +1,7 @@
-# Pet Health & Wellbeing Tracker — Implementation Plan v3.1.1
+# Pet Health & Wellbeing Tracker — Implementation Plan v3.3
 
+> **v3.3 changes (11/16/26):** the feeding log is grouped by day, so one past day can be archived; a lockfile pins package versions; liver, GI and dental checklists are removed; the CBPI overall quality-of-life question is optional; per-person notification settings are in review (PR #2); meals are logged through 11/16 dinner. Seed schema 3.3.0.
+>
 > **v3.1 changes:** calm palette (seafoam, sage, amber, lilac), Bodoni Moda + Jost, meal split 0.5 / 0.5 cup, Sentinel Spectrum + Bravecto placeholders in place of NexGard PLUS, a $0 hosting stack (Firebase Spark + GitHub Actions), and the GitHub/Copilot toolchain.
 
 A template-ready, multi-pet (dogs and cats) health companion for an average household. Ivory, a Miniature American Eskimo, is the demo patient. The build contains **no real personal data**: every owner, clinic and microchip identifier is a placeholder, and companion file `seed_template_v3.json` holds the de-identified seed.
@@ -391,7 +393,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | **I. Sync** | Move data from this device into Firestore | A meal logged in airplane mode shows up on the laptop | Not started |
 | **J. Entry forms + scanning** | Add vaccine, weight, scales, new bag (lot); barcode + photo-text helpers; Zod checks on every save | A new record shows the right status | Not started |
 | **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |
-| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 36 logic, 35 rules tests). Sending not started |
+| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 38 logic, 35 rules tests). Sending not started |
 | **M. Automation + vet trial** | Automatic prices, clinic PDF import, duplicate merge; 1–2 vets try it | A clinic PDF becomes records with no retyping | Not started |
 
 **Dropped:** the v2 → v3 converter. Your v2 data was moved into the v3.1 seed by hand on 11/12–11/13 with corrections (§0), and the old app is no longer the record. A future v2 export can be moved the same way, by hand.
