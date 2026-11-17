@@ -176,6 +176,21 @@ test("a month doc can be deleted only once every day is archived", async () => {
   await assertSucceeds(deleteDoc(doc(as("alice"), `pets/petA/ledger/${MONTH}`)));
 });
 
+// ---------- Notification preferences ----------
+const PREFS = { enabled: true, kinds: { dueDate: false, reorder: true, recall: true }, frequency: "weekly",
+  digestHour: 18, weeklyDay: 0, dueLeadDays: 3, recallsRightAway: true };
+test("a person saves their own notification choices", async () => {
+  await assertSucceeds(setDoc(doc(as("bob"), "users/bob"), { displayName: "Bob", notificationPrefs: PREFS }));
+});
+test("nobody can change someone else's notification choices", async () => {
+  await assertFails(setDoc(doc(as("alice"), "users/bob"), { displayName: "Bob", notificationPrefs: { ...PREFS, enabled: false } }));
+});
+test("notification choices must be valid values", async () => {
+  await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, digestHour: 25 } }));
+  await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, frequency: "every5min" } }));
+  await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, phone: "000" } }));
+});
+
 // ---------- Rule 3: pets can't change household ----------
 test("nobody can move a pet to another household", async () => {
   for (const uid of ["alice", "bob"]) {
