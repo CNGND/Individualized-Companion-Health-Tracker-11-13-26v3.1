@@ -3,6 +3,7 @@
 
 import type { AllergenSynonyms, LedgerMonth, Offer, Pet, Product, Seed, WeightBand } from "./types.ts";
 import { checkEvaluation } from "./scales.ts";
+import { flatEntries } from "./feeding.ts";
 
 export interface SeedParts {
   seed: Seed;
@@ -101,10 +102,17 @@ export function validateSeed(seed: Seed): Issue[] {
   }
 
   // Ledger (section 2.1, 3).
-  const monthOk = Object.values(ledger.entries).every((e) => e.localDate.startsWith(ledger.month));
-  if (!monthOk) err("ledger", `entries outside month ${ledger.month}`);
-  if (ledger.entryCount !== Object.keys(ledger.entries).length) err("ledger", "entryCount does not match entries");
-  for (const [id, e] of Object.entries(ledger.entries)) {
+  const entries = flatEntries(ledger);
+  for (const [day, dayEntries] of Object.entries(ledger.days)) {
+    if (!day.startsWith(ledger.month)) err("ledger", `day ${day} is outside month ${ledger.month}`);
+    for (const [id, e] of Object.entries(dayEntries)) {
+      if (e.localDate !== day) err(`ledger.${id}`, `filed under ${day} but dated ${e.localDate}`);
+    }
+    if (ledger.archivedDays?.[day]) err("ledger", `${day} is both archived and live`);
+  }
+  if (ledger.entryCount !== Object.keys(entries).length) err("ledger", "entryCount does not match entries");
+  if (ledger.lastEntryId && !(ledger.lastEntryId in entries)) err("ledger", "lastEntryId points to no entry");
+  for (const [id, e] of Object.entries(entries)) {
     if (e.bagRef && !pet.inventory.bags[e.bagRef]) err(`ledger.${id}`, `bagRef ${e.bagRef} not found`);
   }
   if (JSON.stringify(pet).includes("FedToday")) err("pet", "fed-today booleans must not be stored");

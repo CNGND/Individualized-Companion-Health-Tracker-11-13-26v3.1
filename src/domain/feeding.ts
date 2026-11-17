@@ -1,8 +1,13 @@
 // Feeding status is calculated from the ledger, never stored (replaces the
 // morningFedToday / eveningFedToday booleans). See docs/PLAN.md section 3.1.
 
-import type { FeedingPlan, LedgerEntry, LedgerMonth } from "./types.ts";
+import type { ArchivedDay, FeedingPlan, LedgerEntry, LedgerMonth } from "./types.ts";
 import { monthKey, round } from "./dates.ts";
+
+/** Every live entry in a month, as one flat map (days are only a grouping). */
+export function flatEntries(month: LedgerMonth): Record<string, LedgerEntry> {
+  return Object.assign({}, ...Object.values(month.days));
+}
 
 /** Deterministic ID: two devices logging the same meal produce the same entry. */
 export function feedingEventId(petId: string, localDate: string, slot: string): string {
@@ -54,21 +59,24 @@ export interface LogFeedingInput {
 }
 
 /**
- * Returns the ledger month with the feeding appended. Logging the same slot
- * twice returns the month unchanged (idempotent). The ledger is append-only:
- * existing entries are never modified.
+ * Returns the ledger month with the feeding appended to its day. Logging the
+ * same slot twice returns the month unchanged (idempotent). The ledger is
+ * append-only: existing entries are never modified.
  */
 export function appendFeeding(month: LedgerMonth, input: LogFeedingInput): LedgerMonth {
   if (monthKey(input.localDate) !== month.month) {
     throw new Error(`Entry for ${input.localDate} does not belong in ledger ${month.month}`);
   }
-  const id = feedingEventId(input.petId, input.localDate, input.slot);
-  if (activeFeedingId(month.entries, id) !== null) return month;
-  const entryId = id in month.entries ? `${id}__relog_${Object.keys(month.entries).length}` : id;
+  const day = input.localDate;
+  if (month.archivedDays?.[day]) throw new Error(`${day} is archived; it can't take new entries`);
+  const dayEntries = month.days[day] ?? {};
+  const id = feedingEventId(input.petId, day, input.slot);
+  if (activeFeedingId(dayEntries, id) !== null) return month;
+  const entryId = id in dayEntries ? `${id}__relog_${Object.keys(dayEntries).length}` : id;
   const entry: LedgerEntry = {
     type: "feeding.logged",
     slot: input.slot,
-    localDate: input.localDate,
+    localDate: day,
     loggedAt: input.loggedAt,
     bagRef: input.bagRef,
     amountCups: input.cups,
@@ -77,22 +85,55 @@ export function appendFeeding(month: LedgerMonth, input: LogFeedingInput): Ledge
     device: input.device,
     via: input.via
   };
-  const entries = { ...month.entries, [entryId]: entry };
-  return { ...month, entries, entryCount: Object.keys(entries).length };
+  return withEntry(month, day, entryId, entry);
 }
 
-/** Appends a void entry for an earlier feeding (an "undo" that keeps history). */
+function withEntry(month: LedgerMonth, day: string, entryId: string, entry: LedgerEntry): LedgerMonth {
+  const days = { ...month.days, [day]: { ...(month.days[day] ?? {}), [entryId]: entry } };
+  return { ...month, days, entryCount: month.entryCount + 1, lastDay: day, lastEntryId: entryId };
+}
+
+/** Appends a void entry (an "undo" that keeps history) on the same day as the original. */
 export function appendVoid(
   month: LedgerMonth,
   eventId: string,
-  meta: { loggedAt: string; localDate: string; by: string; device: string }
+  meta: { loggedAt: string; by: string; device: string }
 ): LedgerMonth {
-  if (!(eventId in month.entries) || isVoided(month.entries, eventId)) return month;
-  const entries = {
-    ...month.entries,
-    [voidEventId(eventId)]: { type: "feeding.voided", refId: eventId, via: "button", ...meta }
+  const day = Object.keys(month.days).find((d) => eventId in month.days[d]);
+  if (!day || isVoided(month.days[day], eventId)) return month;
+  const entry: LedgerEntry = { type: "feeding.voided", refId: eventId, via: "button", localDate: day, ...meta };
+  return withEntry(month, day, voidEventId(eventId), entry);
+}
+
+/**
+ * Archives one past day: returns the day's entries for export and a month with
+ * that day removed. Ounces fed per bag are kept, so food left stays exact.
+ */
+export function archiveDay(
+  month: LedgerMonth,
+  day: string,
+  meta: { by: string; exportedAt: string; today: string }
+): { month: LedgerMonth; exported: { day: string; entries: Record<string, LedgerEntry> } } {
+  if (day >= meta.today) throw new Error("Only past days can be archived");
+  const entries = month.days[day];
+  if (!entries) throw new Error(`No entries on ${day}`);
+  const ozByBag: Record<string, number> = {};
+  for (const [id, e] of Object.entries(entries)) {
+    if (e.type === "feeding.logged" && e.bagRef && !isVoided(entries, id)) {
+      ozByBag[e.bagRef] = round((ozByBag[e.bagRef] ?? 0) + (e.amountOz ?? 0), 3);
+    }
+  }
+  const { [day]: _removed, ...days } = month.days;
+  const archived: ArchivedDay = { exportedAt: meta.exportedAt, exportedBy: meta.by, entryCount: Object.keys(entries).length, ozByBag };
+  return {
+    month: {
+      ...month,
+      days,
+      entryCount: month.entryCount - archived.entryCount,
+      archivedDays: { ...(month.archivedDays ?? {}), [day]: archived }
+    },
+    exported: { day, entries }
   };
-  return { ...month, entries, entryCount: Object.keys(entries).length };
 }
 
 export function isOverCapacity(month: LedgerMonth): boolean {

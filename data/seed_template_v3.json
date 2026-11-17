@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "3.1.1",
+  "schemaVersion": "3.2.0",
   "meta": {
     "app": "Pet Health & Wellbeing Tracker (template)",
     "isDemoSeed": true,
@@ -647,44 +647,51 @@
     "month": "2026-11",
     "entryCount": 3,
     "capacity": 200,
-    "entries": {
-      "pet_ivory_demo_2026-11-12_breakfast": {
-        "type": "feeding.logged",
-        "slot": "breakfast",
-        "localDate": "2026-11-12",
-        "loggedAt": "2026-11-12T08:00:00-05:00",
-        "bagRef": "bag-2026-11-12-sbf-beef",
-        "amountCups": 0.5,
-        "amountOz": 0.763,
-        "by": "user_demo_owner",
-        "device": "demo",
-        "via": "button"
+    "days": {
+      "2026-11-12": {
+        "pet_ivory_demo_2026-11-12_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-12",
+          "loggedAt": "2026-11-12T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-12_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-12",
+          "loggedAt": "2026-11-12T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "quick_care_modal"
+        }
       },
-      "pet_ivory_demo_2026-11-12_dinner": {
-        "type": "feeding.logged",
-        "slot": "dinner",
-        "localDate": "2026-11-12",
-        "loggedAt": "2026-11-12T18:00:00-05:00",
-        "bagRef": "bag-2026-11-12-sbf-beef",
-        "amountCups": 0.5,
-        "amountOz": 0.763,
-        "by": "user_demo_owner",
-        "device": "demo",
-        "via": "quick_care_modal"
-      },
-      "pet_ivory_demo_2026-11-13_breakfast": {
-        "type": "feeding.logged",
-        "slot": "breakfast",
-        "localDate": "2026-11-13",
-        "loggedAt": "2026-11-13T08:00:00-05:00",
-        "bagRef": "bag-2026-11-12-sbf-beef",
-        "amountCups": 0.5,
-        "amountOz": 0.763,
-        "by": "user_demo_owner",
-        "device": "demo",
-        "via": "button"
+      "2026-11-13": {
+        "pet_ivory_demo_2026-11-13_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-13",
+          "loggedAt": "2026-11-13T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
       }
-    }
+    },
+    "archivedDays": {},
+    "lastDay": "2026-11-13",
+    "lastEntryId": "pet_ivory_demo_2026-11-13_breakfast"
   },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",

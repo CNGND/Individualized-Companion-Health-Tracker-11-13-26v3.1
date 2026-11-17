@@ -117,11 +117,27 @@ export interface LedgerEntry {
   refId?: string;
 }
 
+/** What is kept when a day is archived: enough to keep food-left math exact. */
+export interface ArchivedDay {
+  exportedAt: string;
+  exportedBy: string;
+  entryCount: number;
+  /** Ounces fed from each bag that day (voided feedings excluded). */
+  ozByBag: Record<string, number>;
+}
+
+/**
+ * One document per month. Entries are grouped by day so a single day can be
+ * archived (exported, then removed) without touching the rest of the month.
+ */
 export interface LedgerMonth {
   month: string;
   entryCount: number;
   capacity: number;
-  entries: Record<string, LedgerEntry>;
+  days: Record<string, Record<string, LedgerEntry>>;
+  archivedDays?: Record<string, ArchivedDay>;
+  lastDay?: string;
+  lastEntryId?: string;
 }
 
 export interface WeightBand {

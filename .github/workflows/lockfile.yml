@@ -1,0 +1,31 @@
+name: Generate lockfile
+
+# Builds package-lock.json on GitHub (which can reach the npm registry) and
+# puts it on branch chore/lockfile for review. Run it again after changing
+# package.json: Actions tab > Generate lockfile > Run workflow.
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [package.json, .github/workflows/lockfile.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --package-lock-only --no-audit --no-fund
+      - name: Commit to chore/lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B chore/lockfile
+          git add package-lock.json
+          git commit -m "chore: generate package-lock.json" || { echo "No change"; exit 0; }
+          git push -f origin chore/lockfile

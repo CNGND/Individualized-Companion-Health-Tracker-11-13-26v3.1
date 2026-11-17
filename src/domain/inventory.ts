@@ -1,7 +1,7 @@
 // Inventory is calculated from bags + ledger, never stored as a counter.
 // See docs/PLAN.md sections 3.2 and 3.3.
 
-import type { Bag, FeedingPlan, LedgerEntry } from "./types.ts";
+import type { ArchivedDay, Bag, FeedingPlan, LedgerEntry } from "./types.ts";
 import { addDays, round } from "./dates.ts";
 import { isVoided } from "./feeding.ts";
 
@@ -10,14 +10,25 @@ export function dailyRationOz(plan: FeedingPlan, densityOzPerCup: number): numbe
   return cups * densityOzPerCup;
 }
 
-export function ozFedFromBag(bagId: string, entries: Record<string, LedgerEntry>): number {
-  return Object.entries(entries)
+export function ozFedFromBag(
+  bagId: string,
+  entries: Record<string, LedgerEntry>,
+  archivedDays: Record<string, ArchivedDay> = {}
+): number {
+  const live = Object.entries(entries)
     .filter(([id, e]) => e.type === "feeding.logged" && e.bagRef === bagId && !isVoided(entries, id))
     .reduce((sum, [, e]) => sum + (e.amountOz ?? 0), 0);
+  const archived = Object.values(archivedDays).reduce((sum, d) => sum + (d.ozByBag[bagId] ?? 0), 0);
+  return live + archived;
 }
 
-export function bagRemainingOz(bagId: string, bag: Bag, entries: Record<string, LedgerEntry>): number {
-  return Math.max(0, bag.sizeOz - ozFedFromBag(bagId, entries));
+export function bagRemainingOz(
+  bagId: string,
+  bag: Bag,
+  entries: Record<string, LedgerEntry>,
+  archivedDays: Record<string, ArchivedDay> = {}
+): number {
+  return Math.max(0, bag.sizeOz - ozFedFromBag(bagId, entries, archivedDays));
 }
 
 export interface ReorderPoint {
@@ -51,12 +62,13 @@ export function inventorySummary(params: {
   retailers: Record<string, { leadTimeDays: number }>;
   asOf: string;
   pendingTodayOz?: number;
+  archivedDays?: Record<string, ArchivedDay>;
 }): InventorySummary {
   const { bags, entries, plan, densityOzPerCup, safetyBufferDays, retailers, asOf } = params;
   const pendingTodayOz = params.pendingTodayOz ?? 0;
   const remainingOz = Object.entries(bags)
     .filter(([, b]) => b.status !== "finished")
-    .reduce((sum, [id, b]) => sum + bagRemainingOz(id, b, entries), 0);
+    .reduce((sum, [id, b]) => sum + bagRemainingOz(id, b, entries, params.archivedDays), 0);
   const dailyOz = dailyRationOz(plan, densityOzPerCup);
   const daysOnHand = dailyOz > 0 ? remainingOz / dailyOz : Infinity;
   const fullDaysAfterToday = dailyOz > 0 ? (remainingOz - pendingTodayOz) / dailyOz : Infinity;
