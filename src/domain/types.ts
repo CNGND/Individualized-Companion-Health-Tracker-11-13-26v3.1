@@ -70,6 +70,8 @@ export interface H5m2Answers {
   moreGoodDays: number;
 }
 
+export type CbpiQualityOfLife = "poor" | "fair" | "good" | "veryGood" | "excellent";
+
 export interface Evaluation {
   year: number;
   quarter: "Q1" | "Q2" | "Q3" | "Q4";
@@ -78,6 +80,8 @@ export interface Evaluation {
   h5m2: H5m2Answers;
   cbpi: CbpiAnswers;
   wsava: { bcs: number; mcs: "normal" | "mild" | "moderate" | "marked"; weightRef: string };
+  /** CBPI's last question, optional: overall quality of life. Not part of either pain score. */
+  cbpiQualityOfLife?: CbpiQualityOfLife;
   notes?: string;
 }
 

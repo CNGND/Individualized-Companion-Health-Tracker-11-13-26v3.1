@@ -268,7 +268,7 @@ test("scale cross-check: seed scores are all in range; no liver, GI or dental ch
   );
   for (const msgs of Object.values(byQuarter)) {
     assert.ok(!msgs.some((m) => m.includes("must be")), "no out-of-range values");
-    assert.ok(msgs.includes("CBPI overall quality-of-life question not recorded"));
+    assert.ok(!msgs.some((m) => m.includes("quality of life")), "the optional question may be blank");
   }
   for (const e of Object.values(pet.evaluations)) assert.ok(!("observations" in e), "checklists removed");
 });
@@ -282,6 +282,15 @@ test("scale cross-check: impossible values are errors", () => {
   const errors = levels.filter((i) => i.level === "error").map((i) => i.message);
   assert.equal(errors.length, 2);
   assert.ok(levels.some((i) => i.message.includes("average pain should sit between least and worst")));
+});
+
+test("CBPI quality of life: optional, but only the five answers on the form", () => {
+  const e = structuredClone(pet.evaluations["eval-2026-Q3"]);
+  assert.deepEqual(checkEvaluation(e).filter((i) => i.level === "error"), []);
+  e.cbpiQualityOfLife = "veryGood";
+  assert.deepEqual(checkEvaluation(e).filter((i) => i.level === "error"), []);
+  (e as { cbpiQualityOfLife?: string }).cbpiQualityOfLife = "great";
+  assert.equal(checkEvaluation(e).filter((i) => i.level === "error").length, 1);
 });
 
 test("archiving one past day: entries leave the ledger, food left stays exact", () => {
