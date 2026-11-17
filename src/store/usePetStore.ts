@@ -11,7 +11,7 @@ import seedJson from "../../data/seed_template_v3.json";
 import type { LedgerMonth, Seed } from "../domain/types.ts";
 import { splitSeed } from "../domain/seed.ts";
 import { localDate, monthKey } from "../domain/dates.ts";
-import { appendFeeding, appendVoid, feedingEventId, activeFeedingId } from "../domain/feeding.ts";
+import { appendFeeding, appendVoid, feedingEventId, activeFeedingId, flatEntries } from "../domain/feeding.ts";
 
 const parts = splitSeed(seedJson as unknown as Seed);
 const firstMonth: LedgerMonth = parts.ledger;
@@ -51,7 +51,7 @@ export const usePetStore = create<PetState>()(
         if (!openBag) return;
         const [bagRef, bag] = openBag;
         const density = products[bag.productRef].densityOzPerCup ?? 0;
-        const ledger = get().ledgers[month] ?? { month, entryCount: 0, capacity: 200, entries: {} };
+        const ledger = get().ledgers[month] ?? { month, entryCount: 0, capacity: 200, days: {}, archivedDays: {} };
         const next = appendFeeding(ledger, {
           petId: pet.petId,
           slot,
@@ -73,11 +73,10 @@ export const usePetStore = create<PetState>()(
         const month = monthKey(today);
         const ledger = get().ledgers[month];
         if (!ledger) return;
-        const id = activeFeedingId(ledger.entries, feedingEventId(pet.petId, today, slot));
+        const id = activeFeedingId(ledger.days[today] ?? {}, feedingEventId(pet.petId, today, slot));
         if (!id) return;
         const next = appendVoid(ledger, id, {
           loggedAt: new Date().toISOString(),
-          localDate: today,
           by: "user_demo_owner",
           device: deviceLabel()
         });
@@ -87,7 +86,7 @@ export const usePetStore = create<PetState>()(
       resetDemo: () => set({ ledgers: { [firstMonth.month]: firstMonth } })
     }),
     {
-      name: "pet-health-demo-ledger",
+      name: "pet-health-demo-ledger-v2",
       partialize: (s) => ({ ledgers: s.ledgers })
     }
   )
@@ -95,5 +94,10 @@ export const usePetStore = create<PetState>()(
 
 /** All ledger entries across loaded months (inventory needs every feeding from the open bag). */
 export function allEntries(ledgers: Record<string, LedgerMonth>) {
-  return Object.assign({}, ...Object.values(ledgers).map((m) => m.entries));
+  return Object.assign({}, ...Object.values(ledgers).map(flatEntries));
+}
+
+/** Archived-day totals across loaded months (food left still counts archived feedings). */
+export function allArchivedDays(ledgers: Record<string, LedgerMonth>) {
+  return Object.assign({}, ...Object.values(ledgers).map((m) => m.archivedDays ?? {}));
 }

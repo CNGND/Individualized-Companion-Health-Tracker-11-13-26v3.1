@@ -5,10 +5,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import type { LedgerMonth, Seed } from "./types.ts";
+import type { LedgerEntry, LedgerMonth, Seed } from "./types.ts";
 import { splitSeed, validateSeed } from "./seed.ts";
 import { addDays, daysBetween, localDate } from "./dates.ts";
-import { appendFeeding, appendVoid, feedingStatus } from "./feeding.ts";
+import { appendFeeding, appendVoid, archiveDay, feedingStatus, flatEntries } from "./feeding.ts";
 import { inventorySummary } from "./inventory.ts";
 import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
 import { findBand } from "./bands.ts";
@@ -42,11 +42,11 @@ test("dates: local day follows the household timezone, not UTC", () => {
 });
 
 test("feeding: both 11/12 meals fed; 11/13 breakfast fed, dinner not yet", () => {
-  const s12 = feedingStatus(pet.feedingPlan, ledger.entries, pet.petId, "2026-11-12");
+  const s12 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-12");
   assert.deepEqual(s12.map((s) => [s.slot, s.fed, s.cups]), [["breakfast", true, 0.5], ["dinner", true, 0.5]]);
-  const s13 = feedingStatus(pet.feedingPlan, ledger.entries, pet.petId, "2026-11-13");
+  const s13 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-13");
   assert.deepEqual(s13.map((s) => [s.slot, s.fed]), [["breakfast", true], ["dinner", false]]);
-  const s14 = feedingStatus(pet.feedingPlan, ledger.entries, pet.petId, "2026-11-14");
+  const s14 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-14");
   assert.ok(s14.every((s) => !s.fed), "a new day starts unfed");
 });
 
@@ -73,25 +73,25 @@ test("feeding: logging the same meal from two devices creates one entry", () => 
   const twice = appendFeeding(once, { ...dinner13, device: "tablet", via: "quick_care_modal" });
   assert.equal(once.entryCount, 4);
   assert.equal(twice.entryCount, 4);
-  assert.equal(twice.entries["pet_ivory_demo_2026-11-13_dinner"].amountOz, 0.763);
+  assert.equal(flatEntries(twice)["pet_ivory_demo_2026-11-13_dinner"].amountOz, 0.763);
   assert.equal(ledger.entryCount, 3, "original month is not mutated");
 });
 
 test("feeding: undo keeps history, and the meal can be logged again", () => {
   const logged = appendFeeding(ledger, dinner13);
   const id = "pet_ivory_demo_2026-11-13_dinner";
-  const voided = appendVoid(logged, id, { loggedAt: "2026-11-13T08:05:00-05:00", localDate: "2026-11-13", by: "user_demo_owner", device: "phone" });
-  assert.equal(feedingStatus(pet.feedingPlan, voided.entries, pet.petId, "2026-11-13")[1].fed, false);
-  assert.ok(id in voided.entries, "original entry is kept");
+  const voided = appendVoid(logged, id, { loggedAt: "2026-11-13T08:05:00-05:00", by: "user_demo_owner", device: "phone" });
+  assert.equal(feedingStatus(pet.feedingPlan, flatEntries(voided), pet.petId, "2026-11-13")[1].fed, false);
+  assert.ok(id in flatEntries(voided), "original entry is kept");
   const relogged = appendFeeding(voided, dinner13);
-  assert.equal(feedingStatus(pet.feedingPlan, relogged.entries, pet.petId, "2026-11-13")[1].fed, true);
+  assert.equal(feedingStatus(pet.feedingPlan, flatEntries(relogged), pet.petId, "2026-11-13")[1].fed, true);
 });
 
 test("feeding: an entry can't go into the wrong month's ledger", () => {
   assert.throws(() => appendFeeding(ledger, { ...dinner13, localDate: "2026-12-01" }));
 });
 
-const summaryArgs = (entries: LedgerMonth["entries"], asOf: string, pendingMeals = 0) => ({
+const summaryArgs = (entries: Record<string, LedgerEntry>, asOf: string, pendingMeals = 0, archivedDays: LedgerMonth["archivedDays"] = {}) => ({
   bags: pet.inventory.bags,
   entries,
   plan: pet.feedingPlan,
@@ -99,10 +99,11 @@ const summaryArgs = (entries: LedgerMonth["entries"], asOf: string, pendingMeals
   safetyBufferDays: pet.inventory.safetyBufferDays,
   retailers: pet.retailerPrefs,
   asOf,
-  pendingTodayOz: pendingMeals * 0.5 * density
+  pendingTodayOz: pendingMeals * 0.5 * density,
+  archivedDays
 });
 
-const only1112 = Object.fromEntries(Object.entries(ledger.entries).filter(([, e]) => e.localDate === "2026-11-12"));
+const only1112 = Object.fromEntries(Object.entries(flatEntries(ledger)).filter(([, e]) => e.localDate === "2026-11-12"));
 
 test("inventory: after both 11/12 meals: 46.47 oz, 30.44 days, run-out 12/12", () => {
   const s = inventorySummary(summaryArgs(only1112, "2026-11-12"));
@@ -112,7 +113,7 @@ test("inventory: after both 11/12 meals: 46.47 oz, 30.44 days, run-out 12/12", (
 });
 
 test("inventory: seed state after 11/13 breakfast: 45.71 oz, 29.94 days, run-out still 12/12", () => {
-  const s = inventorySummary(summaryArgs(ledger.entries, "2026-11-13", 1));
+  const s = inventorySummary(summaryArgs(flatEntries(ledger), "2026-11-13", 1));
   assert.equal(s.remainingOz, 45.71);
   assert.equal(s.daysOnHand, 29.94);
   assert.equal(s.runOutDate, "2026-12-12");
@@ -126,8 +127,8 @@ test("inventory: seed state after 11/13 breakfast: 45.71 oz, 29.94 days, run-out
 
 test("inventory: run-out date doesn't jump during the day", () => {
   const morning = inventorySummary(summaryArgs(only1112, "2026-11-13", 2));
-  const midday = inventorySummary(summaryArgs(ledger.entries, "2026-11-13", 1));
-  const evening = inventorySummary(summaryArgs(appendFeeding(ledger, dinner13).entries, "2026-11-13", 0));
+  const midday = inventorySummary(summaryArgs(flatEntries(ledger), "2026-11-13", 1));
+  const evening = inventorySummary(summaryArgs(flatEntries(appendFeeding(ledger, dinner13)), "2026-11-13", 0));
   assert.deepEqual([morning.runOutDate, midday.runOutDate, evening.runOutDate], ["2026-12-12", "2026-12-12", "2026-12-12"]);
   assert.deepEqual(
     [morning, midday, evening].map((x) => x.reorder.find((r) => r.retailer === "chewy")!.reorderByDate),
@@ -136,7 +137,7 @@ test("inventory: run-out date doesn't jump during the day", () => {
 });
 
 test("inventory: reorder-by dates per retailer (Chewy 12/06, Amazon 12/07, local 12/09)", () => {
-  const s = inventorySummary(summaryArgs(ledger.entries, "2026-11-13", 1));
+  const s = inventorySummary(summaryArgs(flatEntries(ledger), "2026-11-13", 1));
   const byRetailer = Object.fromEntries(s.reorder.map((r) => [r.retailer, [r.reorderPointOz, r.reorderByDate]]));
   assert.deepEqual(byRetailer, {
     chewy: [9.16, "2026-12-06"],
@@ -147,9 +148,9 @@ test("inventory: reorder-by dates per retailer (Chewy 12/06, Amazon 12/07, local
 
 test("inventory: a voided feeding gives the food back", () => {
   const logged = appendFeeding(ledger, dinner13);
-  const voided = appendVoid(logged, "pet_ivory_demo_2026-11-13_dinner", { loggedAt: "x", localDate: "2026-11-13", by: "u", device: "d" });
-  assert.equal(inventorySummary(summaryArgs(logged.entries, "2026-11-13")).remainingOz, 44.95);
-  assert.equal(inventorySummary(summaryArgs(voided.entries, "2026-11-13")).remainingOz, 45.71);
+  const voided = appendVoid(logged, "pet_ivory_demo_2026-11-13_dinner", { loggedAt: "x", by: "u", device: "d" });
+  assert.equal(inventorySummary(summaryArgs(flatEntries(logged), "2026-11-13")).remainingOz, 44.95);
+  assert.equal(inventorySummary(summaryArgs(flatEntries(voided), "2026-11-13")).remainingOz, 45.71);
 });
 
 test("records: status is calculated, and demo parasite records never alert", () => {
@@ -259,4 +260,23 @@ test("scale cross-check: impossible values are errors", () => {
   const errors = levels.filter((i) => i.level === "error").map((i) => i.message);
   assert.equal(errors.length, 3);
   assert.ok(levels.some((i) => i.message.includes("average pain should sit between least and worst")));
+});
+
+test("archiving one past day: entries leave the ledger, food left stays exact", () => {
+  const before = inventorySummary(summaryArgs(flatEntries(ledger), "2026-11-13", 1));
+  const { month, exported } = archiveDay(ledger, "2026-11-12", { by: "user_demo_owner", exportedAt: "2026-11-16T20:00:00-05:00", today: "2026-11-16" });
+  assert.deepEqual(Object.keys(exported.entries), ["pet_ivory_demo_2026-11-12_breakfast", "pet_ivory_demo_2026-11-12_dinner"]);
+  assert.ok(!("2026-11-12" in month.days), "the day is removed");
+  assert.ok("2026-11-13" in month.days, "other days are untouched");
+  assert.equal(month.entryCount, 1);
+  assert.deepEqual(month.archivedDays?.["2026-11-12"]?.ozByBag, { "bag-2026-11-12-sbf-beef": 1.526 });
+  const after = inventorySummary(summaryArgs(flatEntries(month), "2026-11-13", 1, month.archivedDays));
+  assert.equal(after.remainingOz, before.remainingOz);
+  assert.equal(after.runOutDate, before.runOutDate);
+});
+
+test("archiving: only past days, and an archived day takes no new entries", () => {
+  assert.throws(() => archiveDay(ledger, "2026-11-13", { by: "u", exportedAt: "x", today: "2026-11-13" }));
+  const { month } = archiveDay(ledger, "2026-11-12", { by: "u", exportedAt: "x", today: "2026-11-16" });
+  assert.throws(() => appendFeeding(month, { ...dinner13, localDate: "2026-11-12" }));
 });

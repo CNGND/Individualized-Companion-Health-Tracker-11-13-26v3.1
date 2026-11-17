@@ -8,7 +8,7 @@
 import { test, before, beforeEach, after } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, Timestamp, collection, query, where, getDocs } from "firebase/firestore";
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, Timestamp, collection, query, where, getDocs, FieldPath, deleteField } from "firebase/firestore";
 
 const DAY = 86400000;
 const now = () => Date.now();
@@ -43,10 +43,9 @@ beforeEach(async () => {
       roles: { carol: "owner" }, tier: "spark"
     });
     await setDoc(doc(db, "pets/petA"), { householdId: "hhA", demographics: { callName: "Test pet" }, records: {} });
-    await setDoc(doc(db, `pets/petA/ledger/${MONTH}`), {
-      month: MONTH, entryCount: 1, capacity: 200, lastEntryId: "petA_2026-11-12_breakfast",
-      entries: { "petA_2026-11-12_breakfast": entry("alice", "2026-11-12", "breakfast") }
-    });
+    await setDoc(doc(db, `pets/petA/ledger/${MONTH}`), ledgerDoc(MONTH, {
+      "2026-11-12": { "petA_2026-11-12_breakfast": entry("alice", "2026-11-12", "breakfast") }
+    }));
     for (const u of ["alice", "bob", "carol", "dave"]) await setDoc(doc(db, `users/${u}/usage/${dayKey()}`), { count: 5 });
     await setDoc(doc(db, "catalog/products/items/food1"), { brand: "Test brand" });
   });
@@ -56,20 +55,31 @@ function entry(by, localDate, slot) {
   return { type: "feeding.logged", slot, localDate, loggedAt: `${localDate}T08:00:00-05:00`,
            bagRef: "bag1", amountCups: 0.5, amountOz: 0.763, by, device: "test", via: "button" };
 }
+function ledgerDoc(month, days, extra = {}) {
+  const entryCount = Object.values(days).reduce((n, d) => n + Object.keys(d).length, 0);
+  const lastDay = Object.keys(days).at(-1) ?? null;
+  const lastEntryId = lastDay ? Object.keys(days[lastDay]).at(-1) : null;
+  return { month, entryCount, capacity: 200, days, archivedDays: {}, ...(lastDay ? { lastDay, lastEntryId } : {}), ...extra };
+}
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 
 // Adds one ledger entry the way the app will: one batch with the usage counter.
-function logMeal(db, uid, { by = uid, slot = "dinner", count = 6, entries = null } = {}) {
-  const id = `petA_2026-11-12_${slot}`;
+function logMeal(db, uid, { by = uid, slot = "dinner", day = "2026-11-12", month = MONTH, count = 6, entries = 1 } = {}) {
+  const id = `petA_${day}_${slot}`;
   const b = writeBatch(db);
-  b.update(doc(db, `pets/petA/ledger/${MONTH}`), {
-    [`entries.${id}`]: entry(by, "2026-11-12", slot),
-    entryCount: (entries ?? 1) + 1,
-    lastEntryId: id
-  });
+  b.update(doc(db, `pets/petA/ledger/${month}`),
+    new FieldPath("days", day, id), entry(by, day, slot),
+    "entryCount", entries + 1, "lastDay", day, "lastEntryId", id);
   if (count !== null) b.update(doc(db, `users/${uid}/usage/${dayKey()}`), { count });
   return b.commit();
+}
+
+function archive(db, day, { entryCount = 1, newCount = 0, by = "alice" } = {}) {
+  return updateDoc(doc(db, `pets/petA/ledger/${MONTH}`),
+    new FieldPath("days", day), deleteField(),
+    new FieldPath("archivedDays", day), { exportedAt: "2026-11-16T20:00:00Z", exportedBy: by, entryCount, ozByBag: { bag1: 0.763 } },
+    "entryCount", newCount, "lastArchivedDay", day);
 }
 
 // ---------- Household separation ----------
@@ -99,7 +109,7 @@ test("another household cannot write to this ledger", async () => {
 test("ledger is append-only: no editing or removing entries", async () => {
   const db = as("alice");
   const b = writeBatch(db);
-  b.update(doc(db, `pets/petA/ledger/${MONTH}`), { "entries.petA_2026-11-12_breakfast.amountCups": 5 });
+  b.update(doc(db, `pets/petA/ledger/${MONTH}`), new FieldPath("days", "2026-11-12", "petA_2026-11-12_breakfast", "amountCups"), 5);
   b.update(doc(db, `users/alice/usage/${dayKey()}`), { count: 6 });
   await assertFails(b.commit());
   await assertFails(deleteDoc(doc(db, `pets/petA/ledger/${MONTH}`)));
@@ -114,11 +124,56 @@ test("a user at the daily limit (300) is refused", async () => {
   await assertFails(logMeal(as("bob"), "bob", { count: 301 }));
 });
 test("a ledger month holds at most 200 entries", async () => {
-  const entries = {};
-  for (let i = 0; i < 200; i++) entries[`e${i}`] = entry("alice", "2026-11-12", `s${i}`);
   await env.withSecurityRulesDisabled((ctx) =>
-    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), { month: MONTH, entryCount: 200, capacity: 200, lastEntryId: "e0", entries }));
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), ledgerDoc(MONTH, {
+      "2026-11-12": { "petA_2026-11-12_breakfast": entry("alice", "2026-11-12", "breakfast") }
+    }, { entryCount: 200 })));
   await assertFails(logMeal(as("bob"), "bob", { entries: 200 }));
+});
+
+// ---------- Archiving one past day ----------
+test("an owner archives one past day; other days stay", async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), ledgerDoc(MONTH, {
+      "2026-11-12": { "petA_2026-11-12_breakfast": entry("alice", "2026-11-12", "breakfast") },
+      "2026-11-13": { "petA_2026-11-13_breakfast": entry("bob", "2026-11-13", "breakfast") }
+    })));
+  await assertSucceeds(archive(as("alice"), "2026-11-12", { entryCount: 1, newCount: 1 }));
+  const snap = await getDoc(doc(as("alice"), `pets/petA/ledger/${MONTH}`));
+  if (!snap.data().days["2026-11-13"] || snap.data().days["2026-11-12"]) throw new Error("wrong day archived");
+});
+test("members who aren't owners can't archive", async () => {
+  await assertFails(archive(as("bob"), "2026-11-12", { by: "bob" }));
+});
+test("an archive must report the day's true entry count", async () => {
+  await assertFails(archive(as("alice"), "2026-11-12", { entryCount: 2, newCount: -1 }));
+});
+test("today can't be archived", async () => {
+  const d = new Date();
+  const today = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  const month = today.slice(0, 7);
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${month}`), ledgerDoc(month, { [today]: { [`petA_${today}_breakfast`]: entry("alice", today, "breakfast") } })));
+  const db = as("alice");
+  await assertFails(updateDoc(doc(db, `pets/petA/ledger/${month}`),
+    new FieldPath("days", today), deleteField(),
+    new FieldPath("archivedDays", today), { exportedAt: "x", exportedBy: "alice", entryCount: 1, ozByBag: {} },
+    "entryCount", 0, "lastArchivedDay", today));
+});
+test("an archived day takes no new entries", async () => {
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), {
+      ...ledgerDoc(MONTH, { "2026-11-13": { "petA_2026-11-13_breakfast": entry("alice", "2026-11-13", "breakfast") } }),
+      archivedDays: { "2026-11-12": { exportedAt: "x", exportedBy: "alice", entryCount: 2, ozByBag: { bag1: 1.526 } } }
+    }));
+  await assertFails(logMeal(as("bob"), "bob", { day: "2026-11-12" }));
+  await assertSucceeds(logMeal(as("bob"), "bob", { day: "2026-11-13" }));
+});
+test("a month doc can be deleted only once every day is archived", async () => {
+  await assertFails(deleteDoc(doc(as("alice"), `pets/petA/ledger/${MONTH}`)));
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), { ...ledgerDoc(MONTH, {}), archivedDays: { "2026-11-12": { exportedAt: "x", exportedBy: "alice", entryCount: 1, ozByBag: {} } } }));
+  await assertSucceeds(deleteDoc(doc(as("alice"), `pets/petA/ledger/${MONTH}`)));
 });
 
 // ---------- Rule 3: pets can't change household ----------
@@ -185,7 +240,7 @@ test("an invite can't make someone an owner when it says member", async () => {
 test("a leaving member's past meal entries stay readable to remaining members", async () => {
   await assertSucceeds(updateDoc(doc(as("bob"), "households/hhA"), { memberIds: ["alice"], roles: { alice: "owner" }, memberNames: { alice: "Alice" } }));
   const snap = await assertSucceeds(getDoc(doc(as("alice"), `pets/petA/ledger/${MONTH}`)));
-  if (!snap.data().entries["petA_2026-11-12_breakfast"]) throw new Error("entry missing");
+  if (!snap.data().days["2026-11-12"]["petA_2026-11-12_breakfast"]) throw new Error("entry missing");
   await assertFails(getDoc(doc(as("bob"), `pets/petA/ledger/${MONTH}`)));
 });
 test("owners record a keep/archive decision for a former member", async () => {

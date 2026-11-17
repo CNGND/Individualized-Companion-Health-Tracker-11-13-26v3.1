@@ -27,6 +27,8 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D12 | **Allergens live on one pet-level `allergenProfile`** | `chickenAvoided` on every evaluation |
 | D13 | **No v2 converter.** v2 data was moved into the v3.1 seed by hand (11/12–11/13). | Planned v2 → v3 importer |
 | D14 | **Timeline follows the coding order** (steps A–M), with commit IDs as evidence | Phase/week plan |
+| D15 | **Archive by day, not by month.** Ledger entries grouped by day; archived days keep per-bag ounces. | Whole-month archive |
+| D16 | **Lockfile** (`package-lock.json`) generated on GitHub, so installs are repeatable | Versions could drift |
 
 ---
 
@@ -70,7 +72,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 ### 2.1 Aggregate-root rules applied
 
 - **`pets/{pet}` root doc**: everything the dashboard loads at once. Records, weights and evaluations are **maps keyed by ID, not arrays**. Each edit then touches one field path (`records.rec-vac-rabies-2025.lotNumber`), so two offline devices can't overwrite each other's changes.
-- **Ledger** is the exception to the single-root rule. It is append-only and grows without limit, so it's split into monthly docs and loaded only on the log screen. When a month passes 200 entries, it spills into `2026-11-b`.
+- **Ledger** is the exception to the single-root rule. It is append-only and grows without limit, so it's split into monthly docs and loaded only on the log screen. Inside each month, entries are grouped by day (`days.{YYYY-MM-DD}.{entryId}`), so one day can be archived on its own (§9b). When a month passes 200 entries, it spills into `2026-11-b`.
 - **Shared data** (prices, recalls, dictionaries) is the same for every pet, so it lives outside the pet doc.
 - **Concurrency boundary**: `imports/` is written by the extraction worker while the owner edits the root doc, so it stays a separate doc.
 
@@ -313,8 +315,7 @@ App Check proves a request comes from **your genuine app on your own web address
 - **Meal entries belong to the household, not the person**, so they stay for the remaining members. An entry keeps only the user ID in `by`. Once the person's name is removed from `memberNames`, the app shows "former member."
 - **Finding the remaining members:** the app queries `households where memberIds array-contains me`, which the rules allow only for your own households. Each household doc lists the remaining `memberIds` and `ownerIds`, so no email lookup is needed.
 - The leaving user writes a `retention/{theirUid}` doc with `decision: "pending"` in the same step. The next time a remaining **owner** opens the app, it asks: **Keep** the former member's past entries, or **Archive** them.
-  - **Archive** means: export the month to a file, set `archivedExport: true`, then delete the whole month. Single entries are never removed, because the ledger is append-only.
-  - Months with a still-open bag can't be archived, because the inventory math needs them.
+  - **Archive works one day at a time.** Each month doc groups entries by day (`days["2026-11-12"]`). An owner exports a past day to a file, and that day leaves the month doc. Its summary (entry count, ounces fed from each bag) is kept in `archivedDays`, so food-left math stays exact even for a bag that's still open. Single entries are never removed. Today can't be archived, and an archived day takes no new entries.
 - **Storage reality:** one entry is about 300 bytes, so a year of two meals a day is about 220 KB against the free 1 GiB. Archiving is about tidiness and privacy, not space.
 - **The last owner must hand over ownership before leaving.** The rules refuse a household with no owners. If nobody else is left, the household is deleted.
 

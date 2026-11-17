@@ -21,6 +21,7 @@ service cloud.firestore {
       return {
         'writesPerUserPerDay': 300,
         'ledgerEntriesPerMonthDoc': 200,
+        'entriesPerDay': 40,
         'recordsPerPet': 500,
         'evaluationsPerPet': 200,
         'weightsPerPet': 1000,
@@ -47,6 +48,10 @@ service cloud.firestore {
     // users/{uid}/usage/{YYYY-M-D} (UTC, no zero padding) going up by exactly 1.
     function dayKey() {
       return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
+    }
+    function pad2(n) { return n < 10 ? '0' + string(n) : string(n); }
+    function todayUtc() {
+      return string(request.time.year()) + '-' + pad2(request.time.month()) + '-' + pad2(request.time.day());
     }
     function usagePath() { return /databases/$(database)/documents/users/$(uid())/usage/$(dayKey()); }
     function countBefore() { return exists(usagePath()) ? get(usagePath()).data.count : 0; }
@@ -192,47 +197,94 @@ service cloud.firestore {
         && countsTowardLimit();
       allow delete: if isOwner(resource.data.householdId);
 
-      // ---------- Ledger: append-only, one entry per write ----------
+      // ---------- Ledger: one doc per month, entries grouped by day ----------
+      // Append-only, one entry per write. Owners may archive a whole past DAY
+      // (after exporting it); the day's ounces per bag are kept so food left stays exact.
       match /ledger/{month} {
         function petHh() { return get(/databases/$(database)/documents/pets/$(petId)).data.householdId; }
-        function validEntry(e) {
+        function monthPrefix() { return month.split('-')[0] + '-' + month.split('-')[1]; }
+        function validEntry(e, day) {
           return e.keys().hasOnly(['type', 'slot', 'localDate', 'loggedAt', 'bagRef', 'amountCups',
                                    'amountOz', 'by', 'device', 'via', 'refId'])
             && e.type in ['feeding.logged', 'feeding.voided', 'record.amended', 'member.left',
                           'share.created', 'share.viewed', 'share.revoked', 'profile.merged']
             && e.by == uid()                                        // Rule 2
-            && e.localDate is string
-            && e.localDate.matches('^' + month.split('-')[0] + '-' + month.split('-')[1] + '-[0-9]{2}$')
+            && e.localDate == day
             && (!('amountCups' in e) || (e.amountCups is number && e.amountCups >= 0 && e.amountCups <= 10))
             && (!('slot' in e) || (e.slot is string && e.slot.size() <= 40));
         }
-        function validMonth(d) {
-          return d.keys().hasOnly(['month', 'entryCount', 'capacity', 'entries', 'lastEntryId', 'archivedExport'])
+        function validShape(d) {
+          return d.keys().hasOnly(['month', 'entryCount', 'capacity', 'days', 'archivedDays', 'lastDay', 'lastEntryId', 'lastArchivedDay'])
             && d.month == month
-            && d.entries.size() <= LIMITS().ledgerEntriesPerMonthDoc
-            && d.entryCount == d.entries.size()
-            && d.lastEntryId in d.entries
-            && validEntry(d.entries[d.lastEntryId]);
+            && d.days is map
+            && d.days.size() <= 31
+            && d.entryCount is int && d.entryCount >= 0
+            && d.entryCount <= LIMITS().ledgerEntriesPerMonthDoc;
+        }
+        // The one new entry: d.days[d.lastDay][d.lastEntryId]
+        function newEntryOk(d) {
+          return d.lastDay is string
+            && d.lastDay.matches('^' + monthPrefix() + '-[0-9]{2}$')
+            && !(d.lastDay in d.get('archivedDays', {}))
+            && d.days[d.lastDay].size() <= LIMITS().entriesPerDay
+            && validEntry(d.days[d.lastDay][d.lastEntryId], d.lastDay);
         }
 
         allow read: if isMember(petHh());
+
         allow create: if isMember(petHh())
           && month.matches('^[0-9]{4}-[0-9]{2}(-[b-z])?$')
-          && validMonth(request.resource.data)
-          && request.resource.data.entries.size() == 1
+          && validShape(request.resource.data)
+          && request.resource.data.days.size() == 1
+          && request.resource.data.days[request.resource.data.lastDay].size() == 1
+          && request.resource.data.entryCount == 1
+          && request.resource.data.get('archivedDays', {}).size() == 0
+          && newEntryOk(request.resource.data)
           && countsTowardLimit();
+
+        // Add exactly one entry to one day; nothing else changes.
         allow update: if isMember(petHh())
-          && validMonth(request.resource.data)
-          && request.resource.data.entries.diff(resource.data.entries).addedKeys().size() == 1
-          && request.resource.data.entries.diff(resource.data.entries).addedKeys().hasOnly([request.resource.data.lastEntryId])
-          && request.resource.data.entries.diff(resource.data.entries).changedKeys().size() == 0
-          && request.resource.data.entries.diff(resource.data.entries).removedKeys().size() == 0
+          && validShape(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'entryCount', 'lastDay', 'lastEntryId'])
+          && newEntryOk(request.resource.data)
+          && request.resource.data.days.diff(resource.data.days).affectedKeys().hasOnly([request.resource.data.lastDay])
+          && request.resource.data.days[request.resource.data.lastDay]
+               .diff(resource.data.days.get(request.resource.data.lastDay, {})).addedKeys().hasOnly([request.resource.data.lastEntryId])
+          && request.resource.data.days[request.resource.data.lastDay]
+               .diff(resource.data.days.get(request.resource.data.lastDay, {})).addedKeys().size() == 1
+          && request.resource.data.days[request.resource.data.lastDay]
+               .diff(resource.data.days.get(request.resource.data.lastDay, {})).changedKeys().size() == 0
+          && request.resource.data.days[request.resource.data.lastDay]
+               .diff(resource.data.days.get(request.resource.data.lastDay, {})).removedKeys().size() == 0
+          && request.resource.data.entryCount == resource.data.entryCount + 1
           && countsTowardLimit();
-        // Archiving: an owner marks a month exported, then may delete it.
+
+        // Archive one past day (owners only): the day leaves `days`, its summary joins `archivedDays`.
+        // The client names the day in `lastArchivedDay`.
         allow update: if isOwner(petHh())
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archivedExport'])
-          && request.resource.data.archivedExport == true;
-        allow delete: if isOwner(petHh()) && resource.data.get('archivedExport', false) == true;
+          && validShape(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['days', 'archivedDays', 'entryCount', 'lastArchivedDay'])
+          && archiveOk(request.resource.data.lastArchivedDay);
+        function archiveOk(day) {
+          return day is string
+            && day in resource.data.days
+            && !(day in request.resource.data.days)
+            && request.resource.data.days.diff(resource.data.days).affectedKeys().hasOnly([day])
+            && !(day in resource.data.get('archivedDays', {}))
+            && day in request.resource.data.archivedDays
+            && request.resource.data.archivedDays.diff(resource.data.get('archivedDays', {})).affectedKeys().hasOnly([day])
+            && archiveSummaryOk(request.resource.data.archivedDays[day], day);
+        }
+        function archiveSummaryOk(a, day) {
+          return a.keys().hasOnly(['exportedAt', 'exportedBy', 'entryCount', 'ozByBag'])
+            && a.exportedBy == uid()
+            && a.ozByBag is map
+            && a.entryCount == resource.data.days[day].size()
+            && request.resource.data.entryCount == resource.data.entryCount - a.entryCount
+            && day < todayUtc();
+        }
+
+        allow delete: if isOwner(petHh()) && resource.data.days.size() == 0;
       }
     }
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { allEntries, usePetStore } from "../store/usePetStore.ts";
+import { allArchivedDays, allEntries, usePetStore } from "../store/usePetStore.ts";
 import { inventorySummary } from "../domain/inventory.ts";
 import { feedingStatus } from "../domain/feeding.ts";
 import { StatusChip } from "./StatusChip.tsx";
@@ -28,7 +28,8 @@ export function InventoryCard() {
       safetyBufferDays: pet.inventory.safetyBufferDays,
       retailers: pet.retailerPrefs,
       asOf: today,
-      pendingTodayOz
+      pendingTodayOz,
+      archivedDays: allArchivedDays(ledgers)
     });
   }, [pet, products, ledgers, today]);
 
