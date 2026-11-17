@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm ci
       - name: Domain tests
         run: npm test
       - name: Validate seed data
@@ -33,6 +33,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install
+      - run: npm ci
       - name: Firestore rules tests (emulator)
         run: npx -y firebase-tools@latest emulators:exec --only firestore --project demo-pet-health "node --test tests/firestore.rules.test.mjs"
