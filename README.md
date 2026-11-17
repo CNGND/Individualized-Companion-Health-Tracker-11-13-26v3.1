@@ -73,15 +73,17 @@ git push -u origin main
 4. In the Codespace: `firebase login --no-localhost`, then `firebase use --add`.
 5. Deploy: `npm run build && firebase deploy`.
 
-## Build status (11/13/26)
+## Build status (11/16/26)
 
 Full log with proof for each step: [`docs/PLAN.md` §12](docs/PLAN.md#12-build-log-and-next-coding-steps).
 
 | Step | Status |
 |---|---|
-| A. Skeleton · B. Data model · C. Calculations · D. Screens · E. Robots | ✅ Done (commits `d6ba6b6`, `43f5d48`) |
+| A. Skeleton · B. Data model · C. Calculations · D. Screens · E. Robots | ✅ Done (commits `971b168`, `160e5eb`) |
 | F. Firebase project | ⏳ Waiting on owner |
-| G. Sign-in · H. Households · I. Sync | Next, in that order |
+| H. Households (rules) | ✅ Rules + 32 emulator tests (`8c99680`, `a3b5d47`); screens next |
+| G. Sign-in · I. Sync | Next |
+| Notification settings | In review: PR #2 |
 | J–M | Not started |
 
 ## Data rules the code enforces
