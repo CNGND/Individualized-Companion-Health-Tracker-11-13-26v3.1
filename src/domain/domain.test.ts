@@ -17,7 +17,18 @@ import { screenIngredients } from "./allergens.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../../data/seed_template_v3.json", import.meta.url), "utf8")) as Seed;
 const parts = splitSeed(seed);
-const { pet, ledger, products, bands, allergenSynonyms } = parts;
+const { pet, products, bands, allergenSynonyms } = parts;
+const seedLedger = parts.ledger;
+
+// Most tests replay the 11/13 situation (both 11/12 meals + 11/13 breakfast),
+// so their expected numbers stay fixed as more real meals are added to the seed.
+function ledgerThrough(m: LedgerMonth, lastDay: string): LedgerMonth {
+  const days = Object.fromEntries(Object.entries(m.days).filter(([d]) => d <= lastDay));
+  const n = Object.values(days).reduce((t, d) => t + Object.keys(d).length, 0);
+  const last = Object.keys(days).sort().at(-1)!;
+  return { ...m, days, entryCount: n, lastDay: last, lastEntryId: Object.keys(days[last]).at(-1) };
+}
+const ledger = ledgerThrough(seedLedger, "2026-11-13");
 const density = products["food-sbf-beef"].densityOzPerCup!;
 
 test("seed passes validation with no errors", () => {
@@ -112,13 +123,26 @@ test("inventory: after both 11/12 meals: 46.47 oz, 30.44 days, run-out 12/12", (
   assert.equal(s.runOutDate, "2026-12-12");
 });
 
-test("inventory: seed state after 11/13 breakfast: 45.71 oz, 29.94 days, run-out still 12/12", () => {
+test("inventory: after 11/13 breakfast: 45.71 oz, 29.94 days, run-out 12/12", () => {
   const s = inventorySummary(summaryArgs(flatEntries(ledger), "2026-11-13", 1));
   assert.equal(s.remainingOz, 45.71);
   assert.equal(s.daysOnHand, 29.94);
   assert.equal(s.runOutDate, "2026-12-12");
+});
+
+test("seed state after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out still 12/12", () => {
+  for (const day of ["2026-11-14", "2026-11-15", "2026-11-16"]) {
+    const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, day);
+    assert.ok(st.every((x) => x.fed), `${day}: both meals fed`);
+  }
+  assert.equal(seedLedger.entryCount, 9);
+  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-16", 0));
+  assert.equal(s.remainingOz, 41.13);
+  assert.equal(s.daysOnHand, 26.94);
+  assert.equal(s.runOutDate, "2026-12-12");
   assert.deepEqual(seed.exportSnapshot, {
     ...(seed.exportSnapshot as object),
+    asOfLocalDate: "2026-11-16",
     openBagRemainingOz: s.remainingOz,
     daysOfFoodOnHand: s.daysOnHand,
     projectedRunOutDate: s.runOutDate
