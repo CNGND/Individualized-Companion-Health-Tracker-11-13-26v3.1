@@ -12,7 +12,7 @@ import { appendFeeding, appendVoid, feedingStatus } from "./feeding.ts";
 import { inventorySummary } from "./inventory.ts";
 import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
 import { findBand } from "./bands.ts";
-import { cbpiScores, h5m2Score } from "./scales.ts";
+import { cbpiScores, checkEvaluation, h5m2Score } from "./scales.ts";
 import { screenIngredients } from "./allergens.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../../data/seed_template_v3.json", import.meta.url), "utf8")) as Seed;
@@ -235,4 +235,28 @@ test("allergens: never 'safe' — four honest labels", () => {
   assert.deepEqual(screen("Beef, Dried Egg Product").related, ["egg", "dried egg product"]);
   assert.equal(screen("Beef, Dried Egg Product").label, "no listed match", "related terms inform, they don't flag");
   assert.equal(screenIngredients(products["food-sbf-beef"].ingredientsText, false, ["chicken"], allergenSynonyms).label, "ingredients incomplete");
+});
+
+test("scale cross-check: seed scores are all in range; one dental contradiction is flagged", () => {
+  const byQuarter = Object.fromEntries(
+    Object.values(pet.evaluations).map((e) => [`${e.year}-${e.quarter}`, checkEvaluation(e).map((i) => i.message)])
+  );
+  for (const msgs of Object.values(byQuarter)) {
+    assert.ok(!msgs.some((m) => m.includes("must be")), "no out-of-range values");
+    assert.ok(msgs.includes("CBPI overall quality-of-life question not recorded"));
+  }
+  assert.ok(byQuarter["2025-Q4"].includes("Periodontal stage 1 means gingivitis, but gingivitis is recorded as none"));
+  assert.ok(!byQuarter["2026-Q3"].some((m) => m.includes("Periodontal")));
+});
+
+test("scale cross-check: impossible values are errors", () => {
+  const q1 = structuredClone(pet.evaluations["eval-2026-Q1"]);
+  q1.h5m2.hurt = 11;
+  q1.cbpi.worstPain = 0;
+  q1.wsava.bcs = 10;
+  (q1.observations.gi as Record<string, unknown>).fecalScorePurina = 8;
+  const levels = checkEvaluation(q1);
+  const errors = levels.filter((i) => i.level === "error").map((i) => i.message);
+  assert.equal(errors.length, 3);
+  assert.ok(levels.some((i) => i.message.includes("average pain should sit between least and worst")));
 });

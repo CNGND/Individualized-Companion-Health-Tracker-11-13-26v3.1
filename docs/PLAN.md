@@ -190,6 +190,12 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 - **WSAVA**: BCS out of 9, and MCS (normal, mild, moderate, marked).
 - **Liver / GI / Dental**: observation checklists only. Gum color, jaundice and toxin exposure; Purina fecal score (1–7) and vomiting; periodontal stage (0–4), calculus and gingivitis. **No composite score.** Labeled "owner observations."
 - **Views**: a quarterly trend view and a scale-by-scale wizard, as in v2.
+- **Cross-check of the seed (11/16):** every H5M2 total (63, 60, 63, 66) and CBPI score recalculates exactly to the v2 values, and every item is in range. Weights and BCS 5/9 agree. The code now runs `checkEvaluation()` on every evaluation. Findings:
+  - Q4 2025 records periodontal stage 1 with gingivitis "none". Stage 1 *means* gingivitis, so one of them is wrong.
+  - "Stage 1" likely came from the vet note "Dental stage 1 tartar". Tartar (calculus) is graded separately, and true periodontal staging is done by the vet under anesthesia. Proposed: store the owner's view as a calculus grade and leave periodontal stage to vet records.
+  - The CBPI's overall quality-of-life question isn't recorded in any quarter.
+  - CBPI was validated for dogs with chronic pain (osteoarthritis, bone cancer). For a dog without that diagnosis it's useful for tracking trends, not as a diagnosis.
+  - H5M2: sources differ on whether the line is "35 or more" or "over 35". A total of exactly 35 is flagged as borderline.
 
 ---
 
@@ -274,6 +280,66 @@ Every share is started by the owner and recorded in the ledger as a `share.creat
 
 ---
 
+## 9b. Two users, one household: sign-in, limits and rules
+
+### How two people share one household
+1. **Alice** signs in (Firebase Auth) and creates the household. She is its first **owner**.
+2. Alice creates a **single-use invite** (a random 20+ character code, expiring within 7 days, with role `member` or `owner`) and sends it as a link.
+3. **Bob** signs in with his own account and opens the link. In one batch, the app adds Bob to `memberIds` and marks the invite used. The rules accept the batch only if the invite exists, is unused and unexpired, and grants the role Bob is claiming.
+4. From then on, both read the same pet doc and ledger through live listeners. A meal Bob logs appears on Alice's phone within seconds when online, or after reconnecting.
+5. If both tap "fed" for the same meal, the deterministic ID (`{petId}_{date}_{slot}`) means the second write sees the entry already exists. One entry is kept, credited to whoever logged first.
+
+### What App Check does
+App Check proves a request comes from **your genuine app on your own web address**, not from a script that copied your Firebase config.
+- On the web it uses **reCAPTCHA Enterprise**, which scores how risky each visit looks. It's invisible: the user never sees a puzzle.
+- The app trades that score for a short-lived App Check token and attaches it to every Firestore request.
+- With enforcement on, requests without a valid token are rejected. So are requests from any app or platform you haven't registered.
+- **What it can't do:** stop a real, signed-in user who abuses the real app. That's why the per-user limits below exist.
+- **Free plan details:** the first 10,000 reCAPTCHA assessments a month are free. On Spark, only 4 of the 11 score levels are available (0.1, 0.3, 0.7, 0.9), which is enough for "allow" or "block."
+
+### Per-user limits (rules enforce these; no server needed)
+- Every counted write (pet doc, ledger) must be batched with `users/{uid}/usage/{UTC day}` going up by exactly 1. The rules refuse it past **300 a day**.
+- **Reads can't be limited by rules**, because a read can't write a counter. They're protected by App Check, the offline cache and quota alerts. A per-user read limit needs a server (Blaze).
+- Size limits per write are set in `LIMITS()` at the top of `firestore.rules`:
+  - 200 entries per ledger month
+  - 500 records, 200 evaluations and 1,000 weights per pet
+  - 20 members per household
+  - 80-character names
+  - 14-day share links and 7-day invites
+
+  Raise them there if the project moves to Blaze.
+
+### When a member deletes their account or leaves
+- **Meal entries belong to the household, not the person**, so they stay for the remaining members. An entry keeps only the user ID in `by`. Once the person's name is removed from `memberNames`, the app shows "former member."
+- **Finding the remaining members:** the app queries `households where memberIds array-contains me`, which the rules allow only for your own households. Each household doc lists the remaining `memberIds` and `ownerIds`, so no email lookup is needed.
+- The leaving user writes a `retention/{theirUid}` doc with `decision: "pending"` in the same step. The next time a remaining **owner** opens the app, it asks: **Keep** the former member's past entries, or **Archive** them.
+  - **Archive** means: export the month to a file, set `archivedExport: true`, then delete the whole month. Single entries are never removed, because the ledger is append-only.
+  - Months with a still-open bag can't be archived, because the inventory math needs them.
+- **Storage reality:** one entry is about 300 bytes, so a year of two meals a day is about 220 KB against the free 1 GiB. Archiving is about tidiness and privacy, not space.
+- **The last owner must hand over ownership before leaving.** The rules refuse a household with no owners. If nobody else is left, the household is deleted.
+
+### Rules in `firestore.rules`, each proven by a test in `tests/firestore.rules.test.mjs`
+1. Only owners invite or remove members; members may remove only themselves.
+2. Every ledger entry's `by` must match the signed-in user. The ledger is append-only, one entry per write.
+3. A pet's `householdId` can never change.
+4. Share links last at most 14 days. Owners can revoke early, or extend to at most 14 days from now. A revoked link can never reopen.
+5. Share links hold a fixed list of fields and never carry zip code or address.
+6. Size limits on every write, set per tier in `LIMITS()`, plus the per-user daily write limit.
+7. Demo data is never written: any ID containing "demo", or any document with `isDemoSeed: true`, is refused.
+8. Anything not explicitly allowed is denied.
+
+### Testing it without a second real person
+The CI job `rules` starts the Firestore emulator on GitHub's computer and runs the tests as fake users:
+- **Alice:** owner
+- **Bob:** member
+- **Carol:** another household
+- **Dave:** new invitee
+- **Anonymous vet**
+
+No real accounts or data are involved. The same command works in a Codespace: `npm run test:rules`.
+
+---
+
 ## 10. Notifications and calendar
 
 - **FCM web push** on Android and desktop. On **iPhone it works only after "Add to Home Screen"**, so onboarding includes an install step with a check that it worked.
@@ -321,7 +387,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI 2 of 2 green; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
 | **G. Sign-in** | Login screen, Firebase Auth | You sign in on phone and laptop | Not started |
-| **H. Households** | Household + members, invites, security rules, rule tests in the emulator | Test user B is denied Ivory's data; test user A is allowed | Rules drafted, untested |
+| **H. Households** | Household + members, invites, security rules, rule tests in the emulator | Test user B is denied Ivory's data; test user A is allowed | Rules written + emulator tests in CI (§9b); app screens not started |
 | **I. Sync** | Move data from this device into Firestore | A meal logged in airplane mode shows up on the laptop | Not started |
 | **J. Entry forms + scanning** | Add vaccine, weight, scales, new bag (lot); barcode + photo-text helpers; Zod checks on every save | A new record shows the right status | Not started |
 | **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |

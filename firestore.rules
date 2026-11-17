@@ -1,53 +1,279 @@
 rules_version = '2';
 
-// Draft rules for Phase 1. Test in the Firebase emulator before deploying:
-//   firebase emulators:start --only firestore
-//   firebase deploy --only firestore:rules
+// Pet Health Tracker security rules (step H).
+// Tested by tests/firestore.rules.test.mjs in the Firestore emulator (CI job "rules").
+//
+// Rules in force:
+//  1. Only owners invite or remove members (members may remove only themselves).
+//  2. Every ledger entry's "by" must match the signed-in user.
+//  3. A pet's householdId can never change.
+//  4. Share links last at most 14 days; owners can revoke early or extend (to at most 14 days from now).
+//  5. Share links carry a fixed list of fields: never zip code or address.
+//  6. Size limits on every write, set per plan tier in LIMITS(); per-user daily write limit.
+//  7. Demo data can never be written.
+//  8. Anything not explicitly allowed is denied.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------- Tier limits: Spark (free) plan. Raise these if the project moves to Blaze. ----------
+    function LIMITS() {
+      return {
+        'writesPerUserPerDay': 300,
+        'ledgerEntriesPerMonthDoc': 200,
+        'recordsPerPet': 500,
+        'evaluationsPerPet': 200,
+        'weightsPerPet': 1000,
+        'membersPerHousehold': 20,
+        'maxName': 80,
+        'shareDays': 14,
+        'inviteDays': 7
+      };
+    }
+
+    // ---------- Helpers ----------
     function signedIn() { return request.auth != null; }
-    function member(hh) {
-      return signedIn() &&
-        request.auth.uid in get(/databases/$(database)/documents/households/$(hh)).data.memberIds;
+    function uid() { return request.auth.uid; }
+    function hhPath(hh) { return /databases/$(database)/documents/households/$(hh); }
+    function household(hh) { return get(hhPath(hh)).data; }
+    function isMember(hh) { return signedIn() && uid() in household(hh).memberIds; }
+    function isOwner(hh) { return signedIn() && uid() in household(hh).ownerIds; }
+
+    // Rule 7: demo IDs and demo-flagged documents are refused everywhere.
+    function looksDemo(id) { return id.lower().matches('.*demo.*'); }
+    function notDemo(d) { return d.get('isDemoSeed', false) != true; }
+
+    // Rule 6: per-user daily write counter. Each counted write must be batched with
+    // users/{uid}/usage/{YYYY-M-D} (UTC, no zero padding) going up by exactly 1.
+    function dayKey() {
+      return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
     }
-    function petHousehold(petId) {
-      return get(/databases/$(database)/documents/pets/$(petId)).data.householdId;
+    function usagePath() { return /databases/$(database)/documents/users/$(uid())/usage/$(dayKey()); }
+    function countBefore() { return exists(usagePath()) ? get(usagePath()).data.count : 0; }
+    function countsTowardLimit() {
+      return existsAfter(usagePath())
+        && getAfter(usagePath()).data.count == countBefore() + 1
+        && getAfter(usagePath()).data.count <= LIMITS().writesPerUserPerDay;
     }
 
-    // Households: members read and update; the creator must list themselves.
-    match /households/{hh} {
-      allow read, update: if member(hh);
-      allow create: if signedIn() && request.auth.uid in request.resource.data.memberIds;
-    }
+    // ---------- Users and usage counters ----------
+    match /users/{userId} {
+      allow read, delete: if signedIn() && uid() == userId;
+      allow create, update: if signedIn() && uid() == userId
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
+        && request.resource.data.get('displayName', '').size() <= LIMITS().maxName;
 
-    // Pet root doc: household members only.
-    match /pets/{petId} {
-      allow create: if member(request.resource.data.householdId);
-      allow read, update: if member(resource.data.householdId);
-      allow delete: if false;
-
-      // Ledger is append-only: entries can be added, never edited away or removed.
-      // Corrections are new "voided"/"amended" entries.
-      match /ledger/{month} {
-        allow read, create: if member(petHousehold(petId));
-        allow update: if member(petHousehold(petId))
-          && request.resource.data.entries.keys().hasAll(resource.data.entries.keys())
-          && request.resource.data.month == resource.data.month;
+      match /usage/{day} {
+        allow read: if signedIn() && uid() == userId;
+        allow create: if signedIn() && uid() == userId && day == dayKey()
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count == 1;
+        allow update: if signedIn() && uid() == userId && day == dayKey()
+          && request.resource.data.keys().hasOnly(['count'])
+          && request.resource.data.count == resource.data.count + 1
+          && request.resource.data.count <= LIMITS().writesPerUserPerDay;
         allow delete: if false;
       }
     }
 
-    // Shared data: signed-in users read; only the server (GitHub Actions service account) writes.
-    match /catalog/{doc=**}   { allow read: if signedIn(); allow write: if false; }
-    match /recalls/{id}       { allow read: if signedIn(); allow write: if false; }
-    match /dictionaries/{id}  { allow read: if signedIn(); allow write: if false; }
+    // ---------- Households ----------
+    match /households/{hh} {
+      function validHousehold(d) {
+        return d.keys().hasOnly(['name', 'timezone', 'zip', 'address', 'memberIds', 'ownerIds',
+                                 'roles', 'memberNames', 'tier', 'lastJoinCode'])
+          && d.memberIds is list && d.ownerIds is list && d.roles is map
+          && d.memberIds.size() <= LIMITS().membersPerHousehold
+          && d.ownerIds.size() >= 1
+          && d.memberIds.hasAll(d.ownerIds)
+          && d.roles.keys().hasOnly(d.memberIds)
+          && d.get('name', '').size() <= LIMITS().maxName;
+      }
+      function unchanged(fields) {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+      }
 
-    // Share links: readable without sign-in only before they expire and while not revoked.
+      allow get: if signedIn() && uid() in resource.data.memberIds;
+      // Lets a user find every household they belong to: where('memberIds', 'array-contains', uid).
+      allow list: if signedIn() && uid() in resource.data.memberIds;
+
+      allow create: if signedIn() && !looksDemo(hh) && notDemo(request.resource.data)
+        && validHousehold(request.resource.data)
+        && request.resource.data.ownerIds == [uid()]
+        && request.resource.data.memberIds == [uid()];
+
+      // Rule 1a: owners manage membership and settings.
+      allow update: if signedIn() && uid() in resource.data.ownerIds
+        && validHousehold(request.resource.data);
+
+      // Rule 1b: a member may remove only themselves (leaving, or deleting their account).
+      allow update: if signedIn() && uid() in resource.data.memberIds
+        && validHousehold(request.resource.data)
+        && request.resource.data.memberIds == resource.data.memberIds.removeAll([uid()])
+        && request.resource.data.ownerIds == resource.data.ownerIds.removeAll([uid()])
+        && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([uid()])
+        && request.resource.data.get('memberNames', {}).diff(resource.data.get('memberNames', {})).affectedKeys().hasOnly([uid()])
+        && unchanged(['name', 'timezone', 'zip', 'address', 'tier', 'lastJoinCode']);
+
+      // Rule 1c: a non-member may add only themselves, and only with a valid unused invite,
+      // marked used in the same batch.
+      allow update: if signedIn() && !(uid() in resource.data.memberIds)
+        && validHousehold(request.resource.data)
+        && request.resource.data.memberIds == resource.data.memberIds.concat([uid()])
+        && request.resource.data.ownerIds == resource.data.ownerIds
+        && request.resource.data.roles.diff(resource.data.roles).affectedKeys().hasOnly([uid()])
+        && request.resource.data.get('memberNames', {}).diff(resource.data.get('memberNames', {})).affectedKeys().hasOnly([uid()])
+        && unchanged(['name', 'timezone', 'zip', 'address', 'tier'])
+        && inviteRedeemedBy(request.resource.data.lastJoinCode, request.resource.data.roles[uid()]);
+
+      function invitePath(code) { return /databases/$(database)/documents/households/$(hh)/invites/$(code); }
+      function inviteRedeemedBy(code, role) {
+        return exists(invitePath(code))
+          && get(invitePath(code)).data.usedBy == null
+          && request.time < get(invitePath(code)).data.expiresAt
+          && getAfter(invitePath(code)).data.usedBy == uid()
+          && get(invitePath(code)).data.role == role;
+      }
+
+      allow delete: if signedIn() && resource.data.ownerIds.hasAll([uid()]) && resource.data.memberIds.size() == 1;
+
+      // Invites: created by owners only, single-use, expire within 7 days.
+      match /invites/{code} {
+        allow get: if signedIn();
+        allow list, delete: if isOwner(hh);
+        allow create: if isOwner(hh) && code.size() >= 20
+          && request.resource.data.keys().hasOnly(['role', 'createdBy', 'expiresAt', 'usedBy'])
+          && request.resource.data.role in ['member', 'owner']
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.usedBy == null
+          && request.resource.data.expiresAt <= request.time + duration.value(LIMITS().inviteDays, 'd');
+        allow update: if signedIn() && resource.data.usedBy == null
+          && request.time < resource.data.expiresAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy'])
+          && request.resource.data.usedBy == uid()
+          && !(uid() in household(hh).memberIds)
+          && uid() in getAfter(hhPath(hh)).data.memberIds;
+      }
+
+      // What remaining owners decide about a former member's past meal entries.
+      match /retention/{formerUid} {
+        allow read: if isMember(hh);
+        allow create: if signedIn()
+          && ((uid() == formerUid && uid() in household(hh).memberIds) || isOwner(hh))
+          && request.resource.data.keys().hasOnly(['formerMember', 'leftAt', 'decision', 'decidedBy'])
+          && request.resource.data.formerMember == formerUid
+          && request.resource.data.decision == 'pending';
+        allow update: if isOwner(hh)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['decision', 'decidedBy'])
+          && request.resource.data.decision in ['keep', 'archive']
+          && request.resource.data.decidedBy == uid();
+        allow delete: if false;
+      }
+    }
+
+    // ---------- Pets ----------
+    match /pets/{petId} {
+      function validPet(d) {
+        return d.householdId is string
+          && notDemo(d)
+          && d.get('records', {}).size() <= LIMITS().recordsPerPet
+          && d.get('evaluations', {}).size() <= LIMITS().evaluationsPerPet
+          && d.get('weights', {}).size() <= LIMITS().weightsPerPet;
+      }
+
+      allow read: if isMember(resource.data.householdId);
+      allow create: if !looksDemo(petId) && !looksDemo(request.resource.data.householdId)
+        && isMember(request.resource.data.householdId)
+        && validPet(request.resource.data)
+        && countsTowardLimit();
+      // Rule 3: householdId can never change.
+      allow update: if isMember(resource.data.householdId)
+        && request.resource.data.householdId == resource.data.householdId
+        && validPet(request.resource.data)
+        && countsTowardLimit();
+      allow delete: if isOwner(resource.data.householdId);
+
+      // ---------- Ledger: append-only, one entry per write ----------
+      match /ledger/{month} {
+        function petHh() { return get(/databases/$(database)/documents/pets/$(petId)).data.householdId; }
+        function validEntry(e) {
+          return e.keys().hasOnly(['type', 'slot', 'localDate', 'loggedAt', 'bagRef', 'amountCups',
+                                   'amountOz', 'by', 'device', 'via', 'refId'])
+            && e.type in ['feeding.logged', 'feeding.voided', 'record.amended', 'member.left',
+                          'share.created', 'share.viewed', 'share.revoked', 'profile.merged']
+            && e.by == uid()                                        // Rule 2
+            && e.localDate is string
+            && e.localDate.matches('^' + month.split('-')[0] + '-' + month.split('-')[1] + '-[0-9]{2}$')
+            && (!('amountCups' in e) || (e.amountCups is number && e.amountCups >= 0 && e.amountCups <= 10))
+            && (!('slot' in e) || (e.slot is string && e.slot.size() <= 40));
+        }
+        function validMonth(d) {
+          return d.keys().hasOnly(['month', 'entryCount', 'capacity', 'entries', 'lastEntryId', 'archivedExport'])
+            && d.month == month
+            && d.entries.size() <= LIMITS().ledgerEntriesPerMonthDoc
+            && d.entryCount == d.entries.size()
+            && d.lastEntryId in d.entries
+            && validEntry(d.entries[d.lastEntryId]);
+        }
+
+        allow read: if isMember(petHh());
+        allow create: if isMember(petHh())
+          && month.matches('^[0-9]{4}-[0-9]{2}(-[b-z])?$')
+          && validMonth(request.resource.data)
+          && request.resource.data.entries.size() == 1
+          && countsTowardLimit();
+        allow update: if isMember(petHh())
+          && validMonth(request.resource.data)
+          && request.resource.data.entries.diff(resource.data.entries).addedKeys().size() == 1
+          && request.resource.data.entries.diff(resource.data.entries).addedKeys().hasOnly([request.resource.data.lastEntryId])
+          && request.resource.data.entries.diff(resource.data.entries).changedKeys().size() == 0
+          && request.resource.data.entries.diff(resource.data.entries).removedKeys().size() == 0
+          && countsTowardLimit();
+        // Archiving: an owner marks a month exported, then may delete it.
+        allow update: if isOwner(petHh())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['archivedExport'])
+          && request.resource.data.archivedExport == true;
+        allow delete: if isOwner(petHh()) && resource.data.get('archivedExport', false) == true;
+      }
+    }
+
+    // ---------- Share links (rules 4 and 5) ----------
     match /shares/{token} {
+      function validShare(d) {
+        return d.keys().hasOnly(['householdId', 'petId', 'createdBy', 'createdAt', 'expiresAt', 'revoked', 'snapshot'])
+          && d.snapshot.keys().hasOnly(['petName', 'species', 'breedText', 'sexStatus', 'dateOfBirth',
+                                        'allergies', 'vaccinesByAntigen', 'parasitePrevention',
+                                        'latestLabs', 'weightTrend', 'latestScales', 'generatedAt'])
+          && d.revoked is bool
+          && d.expiresAt is timestamp
+          && d.expiresAt <= request.time + duration.value(LIMITS().shareDays, 'd');
+      }
+
       allow get: if resource.data.revoked == false && request.time < resource.data.expiresAt;
       allow list: if false;
-      allow create, update: if member(request.resource.data.householdId);
+      allow create: if token.size() >= 32
+        && isOwner(request.resource.data.householdId)
+        && validShare(request.resource.data)
+        && request.resource.data.revoked == false
+        && request.resource.data.createdBy == uid()
+        && get(/databases/$(database)/documents/pets/$(request.resource.data.petId)).data.householdId
+           == request.resource.data.householdId;
+      // Revoke (revoked: true) or extend (new expiresAt, still at most 14 days from now).
+      // A revoked link can never be reopened.
+      allow update: if isOwner(resource.data.householdId)
+        && request.resource.data.householdId == resource.data.householdId
+        && request.resource.data.petId == resource.data.petId
+        && request.resource.data.createdBy == resource.data.createdBy
+        && validShare(request.resource.data)
+        && (resource.data.revoked == false || request.resource.data.revoked == true);
+      allow delete: if isOwner(resource.data.householdId);
     }
+
+    // ---------- Shared data: read by signed-in users, written only by the GitHub Actions service account ----------
+    match /catalog/{doc=**}  { allow read: if signedIn(); allow write: if false; }
+    match /recalls/{id}      { allow read: if signedIn(); allow write: if false; }
+    match /dictionaries/{id} { allow read: if signedIn(); allow write: if false; }
+
+    // Rule 8: everything else is denied.
+    match /{document=**} { allow read, write: if false; }
   }
 }
