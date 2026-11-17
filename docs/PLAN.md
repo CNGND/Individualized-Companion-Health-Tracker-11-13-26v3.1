@@ -21,7 +21,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D6 | **Sex status**: intact male, intact female, neutered male, spayed female, unknown | Spayed/neutered only |
 | D7 | **`expirationDate` = when the efficacy of that dose ends** (vaccine immunity window, med coverage window, supplement daily dose). The package's own expiry is a separate field, `lotExpirationDate`. | Field meant three things |
 | D8 | **Record status is calculated** (`current` / `due_soon` / `overdue`) from `expirationDate` vs. today. It is never stored. | Stored `status` |
-| D9 | **Removed from the build**: numeric Liver/GI/Dental scores, all v2 recall entries and FDA references, Amazon ASIN and unverified URLs, "Eskimo copper sensitivity" alert (no established breed link) | — |
+| D9 | **Removed from the build**: numeric Liver/GI/Dental scores and (11/16) the Liver/GI/Dental checklists, since most owners don't track them, all v2 recall entries and FDA references, Amazon ASIN and unverified URLs, "Eskimo copper sensitivity" alert (no established breed link) | — |
 | D10 | **Q1 2026 weight** = 22.0 lbs on both 3/10 and 3/20 | 21.9 / 22.0 mismatch |
 | D11 | **Weights are one series.** Evaluations point to a weight entry (`weightRef`) and do not copy it. | Weights stored twice |
 | D12 | **Allergens live on one pet-level `allergenProfile`** | `chickenAvoided` on every evaluation |
@@ -37,7 +37,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 
 - **Dossier**: demographics, allergen profile, clinic contacts (placeholders), current weight, next-due items.
 - **Clinical charting**: vaccines, exams, labs, medications, **parasite prevention (flea/tick, heartworm)**, supplements. Each stores product name, manufacturer, lot number, lot expiry, date given and expiration date.
-- **Quarterly scales**: H5M2, CBPI, WSAVA BCS/MCS, plus **unscored** liver, GI and dental observation checklists.
+- **Quarterly scales**: H5M2, CBPI, WSAVA BCS/MCS.
 - **Nutrition**: food catalog, allergen screening, price comparison by zip and Autoship, FDA recall watch matched to your logged lots.
 - **Feeding and inventory**: meal check-off, a bag ledger, days on hand, and reorder alerts set per retailer.
 - **Sharing**: a one-page vet PDF and time-limited share links. Records import from clinic PDFs and emails.
@@ -193,11 +193,8 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 - **H5M2**: 7 domains rated 0–10, total out of 70, with ≥35 as the acceptable-quality-of-life line.
 - **CBPI**: pain severity (mean of 4 items) and pain interference (mean of 6 items), calculated and never typed in.
 - **WSAVA**: BCS out of 9, and MCS (normal, mild, moderate, marked).
-- **Liver / GI / Dental**: observation checklists only. Gum color, jaundice and toxin exposure; Purina fecal score (1–7) and vomiting; periodontal stage (0–4), calculus and gingivitis. **No composite score.** Labeled "owner observations."
 - **Views**: a quarterly trend view and a scale-by-scale wizard, as in v2.
 - **Cross-check of the seed (11/16):** every H5M2 total (63, 60, 63, 66) and CBPI score recalculates exactly to the v2 values, and every item is in range. Weights and BCS 5/9 agree. The code now runs `checkEvaluation()` on every evaluation. Findings:
-  - Q4 2025 records periodontal stage 1 with gingivitis "none". Stage 1 *means* gingivitis, so one of them is wrong.
-  - "Stage 1" likely came from the vet note "Dental stage 1 tartar". Tartar (calculus) is graded separately, and true periodontal staging is done by the vet under anesthesia. Proposed: store the owner's view as a calculus grade and leave periodontal stage to vet records.
   - The CBPI's overall quality-of-life question isn't recorded in any quarter.
   - CBPI was validated for dogs with chronic pain (osteoarthritis, bone cancer). For a dog without that diagnosis it's useful for tracking trends, not as a diagnosis.
   - H5M2: sources differ on whether the line is "35 or more" or "over 35". A total of exactly 35 is flagged as borderline.
@@ -393,7 +390,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | Step | What gets coded | Proof | Status 11/16/26 |
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
-| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (now 9: the §4.4 scale cross-check added 5) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
+| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (now 8: the §4.4 scale cross-check added 4 CBPI quality-of-life warnings) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
 | **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (27 of 27 now, with day archiving and the 11/16 meals) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |

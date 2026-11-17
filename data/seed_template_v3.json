@@ -11,7 +11,8 @@
       "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
       "3.2.0 (11/16): ledger grouped by day (days.YYYY-MM-DD.entryId) with archivedDays, so one past day can be archived and food left stays exact",
       "3.3.0 (11/16): users/{uid} document with notificationPrefs (master switch, alert types, due-date lead days, as found / daily / weekly)",
-      "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16"
+      "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16",
+      "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins"
     ]
   },
   "household": {
@@ -441,26 +442,6 @@
           "mcs": "normal",
           "weightRef": "w-2025-12-10"
         },
-        "observations": {
-          "liver": {
-            "gumColor": "pink",
-            "scleralJaundice": false,
-            "toxicExposure": false,
-            "hydrationOk": true
-          },
-          "gi": {
-            "fecalScorePurina": 2,
-            "vomiting": "none",
-            "appetite": "normal"
-          },
-          "dental": {
-            "periodontalStage": 1,
-            "calculus": "mild",
-            "gingivitis": "none",
-            "oralPain": false,
-            "homeCare": "Regular dental checks."
-          }
-        },
         "notes": "Post-summer follow-up. Diet chicken-free freeze-dried raw."
       },
       "eval-2026-Q1": {
@@ -493,26 +474,6 @@
           "bcs": 5,
           "mcs": "normal",
           "weightRef": "w-2026-03-20"
-        },
-        "observations": {
-          "liver": {
-            "gumColor": "pink",
-            "scleralJaundice": false,
-            "toxicExposure": false,
-            "hydrationOk": true
-          },
-          "gi": {
-            "fecalScorePurina": 3,
-            "vomiting": "rare (monthly)",
-            "appetite": "normal"
-          },
-          "dental": {
-            "periodontalStage": 1,
-            "calculus": "mild",
-            "gingivitis": "mild",
-            "oralPain": false,
-            "homeCare": "Dental wipes and chews."
-          }
         },
         "notes": "Cold-weather morning stiffness; joint chew added with improvement."
       },
@@ -547,26 +508,6 @@
           "mcs": "normal",
           "weightRef": "w-2026-06-12"
         },
-        "observations": {
-          "liver": {
-            "gumColor": "pink",
-            "scleralJaundice": false,
-            "toxicExposure": false,
-            "hydrationOk": true
-          },
-          "gi": {
-            "fecalScorePurina": 2,
-            "vomiting": "none",
-            "appetite": "normal"
-          },
-          "dental": {
-            "periodontalStage": 1,
-            "calculus": "mild",
-            "gingivitis": "mild",
-            "oralPain": false,
-            "homeCare": "Dental water additive and brushing."
-          }
-        },
         "notes": "Venison recipe added to rotation. Excellent acceptance."
       },
       "eval-2026-Q3": {
@@ -599,26 +540,6 @@
           "bcs": 5,
           "mcs": "normal",
           "weightRef": "w-2026-09-15"
-        },
-        "observations": {
-          "liver": {
-            "gumColor": "pink",
-            "scleralJaundice": false,
-            "toxicExposure": false,
-            "hydrationOk": true
-          },
-          "gi": {
-            "fecalScorePurina": 2,
-            "vomiting": "none",
-            "appetite": "normal"
-          },
-          "dental": {
-            "periodontalStage": 1,
-            "calculus": "mild",
-            "gingivitis": "mild",
-            "oralPain": false,
-            "homeCare": "Enzymatic toothpaste 3x/week + recreational marrow bones."
-          }
         },
         "notes": "Vibrant and playful. Beef and fish recipes digested with no GI signs."
       }
@@ -1075,7 +996,8 @@
     "weightBandNote": "Bands copied from manufacturer labels with inclusive/exclusive edges. Weights in a gap (e.g. 8.05 lbs for Sentinel Spectrum), above the top band, or within 0.5 lb of a band edge show a 'confirm with your vet' prompt, never an automatic pick."
   },
   "removedFromV2": [
-    "Liver, GI and Dental numeric 'score' fields (not validated instruments; observations kept)",
+    "Liver, GI and Dental numeric 'score' fields (not validated instruments)",
+    "Liver, GI and Dental observation checklists, including the Purina fecal score (11/16: most owners don't track these; the vet's exam notes still record them)",
     "All four v2 recall entries and their FDA reference numbers (not real FDA notices)",
     "Amazon ASIN and every retailer URL that could not be verified",
     "Owner name, address, phone, microchip number, clinic patient ID",

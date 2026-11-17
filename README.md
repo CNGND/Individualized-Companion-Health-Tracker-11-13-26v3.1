@@ -49,7 +49,7 @@ flowchart LR
 
 ```bash
 npm test               # 37 logic tests
-npm run validate-seed  # Phase 0 report: 0 errors, 9 warnings (placeholders, missing CBPI quality-of-life, Q4 dental)
+npm run validate-seed  # Phase 0 report: 0 errors, 8 warnings (placeholders, missing CBPI quality-of-life)
 npm run dev            # opens the app in a preview tab
 ```
 

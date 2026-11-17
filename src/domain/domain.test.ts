@@ -262,7 +262,7 @@ test("allergens: never 'safe' — four honest labels", () => {
   assert.equal(screenIngredients(products["food-sbf-beef"].ingredientsText, false, ["chicken"], allergenSynonyms).label, "ingredients incomplete");
 });
 
-test("scale cross-check: seed scores are all in range; one dental contradiction is flagged", () => {
+test("scale cross-check: seed scores are all in range; no liver, GI or dental checklists remain", () => {
   const byQuarter = Object.fromEntries(
     Object.values(pet.evaluations).map((e) => [`${e.year}-${e.quarter}`, checkEvaluation(e).map((i) => i.message)])
   );
@@ -270,8 +270,7 @@ test("scale cross-check: seed scores are all in range; one dental contradiction 
     assert.ok(!msgs.some((m) => m.includes("must be")), "no out-of-range values");
     assert.ok(msgs.includes("CBPI overall quality-of-life question not recorded"));
   }
-  assert.ok(byQuarter["2025-Q4"].includes("Periodontal stage 1 means gingivitis, but gingivitis is recorded as none"));
-  assert.ok(!byQuarter["2026-Q3"].some((m) => m.includes("Periodontal")));
+  for (const e of Object.values(pet.evaluations)) assert.ok(!("observations" in e), "checklists removed");
 });
 
 test("scale cross-check: impossible values are errors", () => {
@@ -279,10 +278,9 @@ test("scale cross-check: impossible values are errors", () => {
   q1.h5m2.hurt = 11;
   q1.cbpi.worstPain = 0;
   q1.wsava.bcs = 10;
-  (q1.observations.gi as Record<string, unknown>).fecalScorePurina = 8;
   const levels = checkEvaluation(q1);
   const errors = levels.filter((i) => i.level === "error").map((i) => i.message);
-  assert.equal(errors.length, 3);
+  assert.equal(errors.length, 2);
   assert.ok(levels.some((i) => i.message.includes("average pain should sit between least and worst")));
 });
 

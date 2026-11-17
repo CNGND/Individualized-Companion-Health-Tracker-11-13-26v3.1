@@ -78,7 +78,6 @@ export interface Evaluation {
   h5m2: H5m2Answers;
   cbpi: CbpiAnswers;
   wsava: { bcs: number; mcs: "normal" | "mild" | "moderate" | "marked"; weightRef: string };
-  observations: Record<string, Record<string, unknown>>;
   notes?: string;
 }
 

@@ -27,7 +27,7 @@ export function ScalesCard() {
           })}
         </tbody>
       </table></div>
-      <p className="small muted">Scores are calculated from each answer. H5M2 of 35 or more is the acceptable quality-of-life line. Liver, GI and dental are owner observations, not scored.</p>
+      <p className="small muted">Scores are calculated from each answer. H5M2 of 35 or more is the acceptable quality-of-life line.</p>
     </section>
   );
 }
