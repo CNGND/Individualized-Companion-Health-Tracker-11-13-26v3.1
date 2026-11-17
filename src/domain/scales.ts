@@ -1,6 +1,6 @@
 // Scores are calculated from the answers, never typed in (plan section 4.4).
 
-import type { CbpiAnswers, H5m2Answers } from "./types.ts";
+import type { CbpiAnswers, CbpiQualityOfLife, H5m2Answers } from "./types.ts";
 import { round } from "./dates.ts";
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -14,6 +14,11 @@ export function cbpiScores(a: CbpiAnswers): { painSeverity: number; painInterfer
     )
   };
 }
+
+/** CBPI overall quality-of-life answers, in order (optional question, not scored). */
+export const CBPI_QOL: Record<CbpiQualityOfLife, string> = {
+  poor: "Poor", fair: "Fair", good: "Good", veryGood: "Very Good", excellent: "Excellent"
+};
 
 export const H5M2_ACCEPTABLE_MIN = 35;
 
@@ -39,7 +44,7 @@ export function checkEvaluation(e: {
   h5m2: H5m2Answers;
   cbpi: CbpiAnswers;
   wsava: { bcs: number; mcs: string };
-  cbpiQualityOfLife?: number;
+  cbpiQualityOfLife?: string;
 }): ScaleIssue[] {
   const issues: ScaleIssue[] = [];
   const err = (message: string) => issues.push({ level: "error", message });
@@ -54,7 +59,9 @@ export function checkEvaluation(e: {
   const c = e.cbpi;
   if (!(c.leastPain <= c.averagePain && c.averagePain <= c.worstPain)) warn("CBPI: average pain should sit between least and worst");
   if (!(c.leastPain <= c.currentPain && c.currentPain <= c.worstPain)) warn("CBPI: current pain should sit between least and worst");
-  if (e.cbpiQualityOfLife === undefined) warn("CBPI overall quality-of-life question not recorded");
+  // Optional: blank is fine; an answer must be one of the five on the form.
+  if (e.cbpiQualityOfLife !== undefined && !(e.cbpiQualityOfLife in CBPI_QOL))
+    err(`CBPI quality of life must be Poor, Fair, Good, Very Good or Excellent (got ${e.cbpiQualityOfLife})`);
 
   // WSAVA: BCS 1–9, MCS one of four grades.
   if (!Number.isInteger(e.wsava.bcs) || !inRange(e.wsava.bcs, 1, 9)) err(`WSAVA BCS must be a whole number 1–9 (got ${e.wsava.bcs})`);

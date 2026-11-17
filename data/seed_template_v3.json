@@ -5,14 +5,15 @@
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-16T23:30:00-05:00",
+    "exportedAt": "2026-11-16T23:59:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources.",
     "changes": [
       "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
       "3.2.0 (11/16): ledger grouped by day (days.YYYY-MM-DD.entryId) with archivedDays, so one past day can be archived and food left stays exact",
       "3.3.0 (11/16): users/{uid} document with notificationPrefs (master switch, alert types, due-date lead days, as found / daily / weekly)",
       "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16",
-      "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins"
+      "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins",
+      "3.3.0 (11/16): optional CBPI overall quality-of-life answer (cbpiQualityOfLife) on each quarterly check-in; blank in past quarters"
     ]
   },
   "household": {

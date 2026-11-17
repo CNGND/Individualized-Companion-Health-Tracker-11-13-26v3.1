@@ -191,11 +191,11 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 ### 4.4 Quarterly scales
 
 - **H5M2**: 7 domains rated 0–10, total out of 70, with ≥35 as the acceptable-quality-of-life line.
-- **CBPI**: pain severity (mean of 4 items) and pain interference (mean of 6 items), calculated and never typed in.
+- **CBPI**: pain severity (mean of 4 items) and pain interference (mean of 6 items), calculated and never typed in. The form's last question, **overall quality of life** (Poor, Fair, Good, Very Good, Excellent), is **optional** on each quarterly check-in and isn't part of either score.
 - **WSAVA**: BCS out of 9, and MCS (normal, mild, moderate, marked).
 - **Views**: a quarterly trend view and a scale-by-scale wizard, as in v2.
 - **Cross-check of the seed (11/16):** every H5M2 total (63, 60, 63, 66) and CBPI score recalculates exactly to the v2 values, and every item is in range. Weights and BCS 5/9 agree. The code now runs `checkEvaluation()` on every evaluation. Findings:
-  - The CBPI's overall quality-of-life question isn't recorded in any quarter.
+  - The CBPI's overall quality-of-life question isn't recorded in any past quarter. It's optional (11/16), so a blank answer isn't a warning.
   - CBPI was validated for dogs with chronic pain (osteoarthritis, bone cancer). For a dog without that diagnosis it's useful for tracking trends, not as a diagnosis.
   - H5M2: sources differ on whether the line is "35 or more" or "over 35". A total of exactly 35 is flagged as borderline.
 
@@ -390,8 +390,8 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | Step | What gets coded | Proof | Status 11/16/26 |
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
-| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (now 8: the §4.4 scale cross-check added 4 CBPI quality-of-life warnings) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (27 of 27 now, with day archiving and the 11/16 meals) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (28 of 28 now, with day archiving, the 11/16 meals and the optional quality-of-life question) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
