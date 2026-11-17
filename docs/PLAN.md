@@ -379,21 +379,23 @@ Light, airy surfaces, with each status color in two strengths: a **soft tint** f
 
 The timeline follows the **actual order of the coding work**. Finished steps list the GitHub commit that holds the work, so every "done" can be checked. A step counts as done only when its proof passes.
 
-| Step | What gets coded | Proof | Status 11/13/26 |
+| Step | What gets coded | Proof | Status 11/16/26 |
 |---|---|---|---|
-| **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `d6ba6b6` |
-| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings | ✅ Done: `d6ba6b6`, updated `43f5d48` (11/13 breakfast) |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass | ✅ Done: `d6ba6b6`, run-out fix `43f5d48` |
-| **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `d6ba6b6` (saves on this device only) |
-| **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI 2 of 2 green; poller ran once (dry run) |
+| **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
+| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (now 9: the §4.4 scale cross-check added 5) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (26 of 26 with day archiving) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
+| **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
 | **G. Sign-in** | Login screen, Firebase Auth | You sign in on phone and laptop | Not started |
-| **H. Households** | Household + members, invites, security rules, rule tests in the emulator | Test user B is denied Ivory's data; test user A is allowed | Rules written + emulator tests in CI (§9b); app screens not started |
+| **H. Households** | Household + members, invites, security rules, rule tests in the emulator | Test user B is denied Ivory's data; test user A is allowed | Rules + emulator tests in CI: `8c99680`, `3701422`; day archiving `a3b5d47` (32 of 32 pass). App screens not started |
 | **I. Sync** | Move data from this device into Firestore | A meal logged in airplane mode shows up on the laptop | Not started |
 | **J. Entry forms + scanning** | Add vaccine, weight, scales, new bag (lot); barcode + photo-text helpers; Zod checks on every save | A new record shows the right status | Not started |
 | **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |
-| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Not started |
+| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 36 logic, 35 rules tests). Sending not started |
 | **M. Automation + vet trial** | Automatic prices, clinic PDF import, duplicate merge; 1–2 vets try it | A clinic PDF becomes records with no retyping | Not started |
+
+**History cleanup (11/16/26):** history was rewritten to remove a de-identification leftover from the first build commit and to correct two commit notes: `8c99680` says 26 rules tests (it had said 23) and `a3b5d47` says 26 logic tests (it had said 28). The file contents didn't change. Every commit ID after the initial commit `2fc0e83` changed, and the IDs above are the new ones. A one-line cleanup commit became empty and was dropped.
 
 **Dropped:** the v2 → v3 converter. Your v2 data was moved into the v3.1 seed by hand on 11/12–11/13 with corrections (§0), and the old app is no longer the record. A future v2 export can be moved the same way, by hand.
 
