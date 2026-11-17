@@ -39,7 +39,6 @@ export function checkEvaluation(e: {
   h5m2: H5m2Answers;
   cbpi: CbpiAnswers;
   wsava: { bcs: number; mcs: string };
-  observations: Record<string, Record<string, unknown>>;
   cbpiQualityOfLife?: number;
 }): ScaleIssue[] {
   const issues: ScaleIssue[] = [];
@@ -60,18 +59,6 @@ export function checkEvaluation(e: {
   // WSAVA: BCS 1–9, MCS one of four grades.
   if (!Number.isInteger(e.wsava.bcs) || !inRange(e.wsava.bcs, 1, 9)) err(`WSAVA BCS must be a whole number 1–9 (got ${e.wsava.bcs})`);
   if (!["normal", "mild", "moderate", "marked"].includes(e.wsava.mcs)) err(`WSAVA MCS must be normal, mild, moderate or marked (got ${e.wsava.mcs})`);
-
-  // GI: Purina fecal score 1–7.
-  const fecal = e.observations.gi?.fecalScorePurina;
-  if (fecal !== undefined && (!Number.isInteger(fecal) || !inRange(fecal, 1, 7))) err(`Purina fecal score must be 1–7 (got ${fecal})`);
-
-  // Dental: AVDC/AAHA periodontal stage 0–4. Stage 1 means gingivitis is present.
-  const stage = e.observations.dental?.periodontalStage;
-  const gingivitis = e.observations.dental?.gingivitis;
-  if (stage !== undefined && (!Number.isInteger(stage) || !inRange(stage, 0, 4))) err(`Periodontal stage must be 0–4 (got ${stage})`);
-  if (stage === 1 && gingivitis === "none") warn("Periodontal stage 1 means gingivitis, but gingivitis is recorded as none");
-  if (typeof stage === "number" && stage > 1 && gingivitis === "none") warn("A periodontal stage above 0 conflicts with no gingivitis");
-  if (stage === 0 && gingivitis !== undefined && gingivitis !== "none") warn("Stage 0 (normal) conflicts with gingivitis recorded");
 
   return issues;
 }
