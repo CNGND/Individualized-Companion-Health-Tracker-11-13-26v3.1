@@ -15,7 +15,7 @@
     "typecheck": "tsc --noEmit",
     "validate-seed": "node scripts/validateSeed.ts",
     "recall-poll": "node scripts/recallPoller.mjs",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-pet-health \"node --test tests/\""
+    "test:rules": "firebase emulators:exec --only firestore --project demo-pet-health \"node --test tests/firestore.rules.test.mjs\""
   },
   "dependencies": {
     "firebase": "^11.0.0",

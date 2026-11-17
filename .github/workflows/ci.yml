@@ -35,4 +35,4 @@ jobs:
           java-version: 21
       - run: npm install
       - name: Firestore rules tests (emulator)
-        run: npx -y firebase-tools@latest emulators:exec --only firestore --project demo-pet-health "node --test tests/"
+        run: npx -y firebase-tools@latest emulators:exec --only firestore --project demo-pet-health "node --test tests/firestore.rules.test.mjs"
