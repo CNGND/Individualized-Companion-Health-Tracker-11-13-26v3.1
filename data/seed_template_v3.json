@@ -5,7 +5,7 @@
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-13T17:00:00-05:00",
+    "exportedAt": "2026-11-16T23:30:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
   },
   "household": {
@@ -357,13 +357,13 @@
       },
       "w-2026-03-10": {
         "date": "2026-03-10",
-        "weightLbs": 22.0,
+        "weightLbs": 22,
         "bcs": 5,
         "source": "owner_scale"
       },
       "w-2026-03-20": {
         "date": "2026-03-20",
-        "weightLbs": 22.0,
+        "weightLbs": 22,
         "bcs": 5,
         "source": "owner_scale"
       },
@@ -601,7 +601,7 @@
       }
     },
     "feedingPlan": {
-      "dailyRationCups": 1.0,
+      "dailyRationCups": 1,
       "slots": {
         "breakfast": {
           "cups": 0.5,
@@ -645,7 +645,7 @@
   },
   "pets/pet_ivory_demo/ledger/2026-11": {
     "month": "2026-11",
-    "entryCount": 3,
+    "entryCount": 9,
     "capacity": 200,
     "days": {
       "2026-11-12": {
@@ -687,22 +687,100 @@
           "device": "demo",
           "via": "button"
         }
+      },
+      "2026-11-14": {
+        "pet_ivory_demo_2026-11-14_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-14",
+          "loggedAt": "2026-11-14T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-14_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-14",
+          "loggedAt": "2026-11-14T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-15": {
+        "pet_ivory_demo_2026-11-15_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-15",
+          "loggedAt": "2026-11-15T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-15_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-15",
+          "loggedAt": "2026-11-15T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-16": {
+        "pet_ivory_demo_2026-11-16_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-16",
+          "loggedAt": "2026-11-16T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-16_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-16",
+          "loggedAt": "2026-11-16T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
       }
     },
     "archivedDays": {},
-    "lastDay": "2026-11-13",
-    "lastEntryId": "pet_ivory_demo_2026-11-13_breakfast"
+    "lastDay": "2026-11-16",
+    "lastEntryId": "pet_ivory_demo_2026-11-16_dinner"
   },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
-    "asOfLocalDate": "2026-11-13",
+    "asOfLocalDate": "2026-11-16",
     "timezone": "America/Detroit",
     "feedingStatus": {
-      "breakfast": "pet_ivory_demo_2026-11-13_breakfast",
-      "dinner": null
+      "breakfast": "pet_ivory_demo_2026-11-16_breakfast",
+      "dinner": "pet_ivory_demo_2026-11-16_dinner"
     },
-    "openBagRemainingOz": 45.71,
-    "daysOfFoodOnHand": 29.94,
+    "openBagRemainingOz": 41.13,
+    "daysOfFoodOnHand": 26.94,
     "projectedRunOutDate": "2026-12-12"
   },
   "catalog/products": {
@@ -901,8 +979,8 @@
       "band-sentinelspectrum-2-8": {
         "product": "Sentinel Spectrum Chews",
         "species": "dog",
-        "minLbs": 2.0,
-        "maxLbs": 8.0,
+        "minLbs": 2,
+        "maxLbs": 8,
         "minInclusive": true,
         "maxInclusive": true
       },
@@ -910,7 +988,7 @@
         "product": "Sentinel Spectrum Chews",
         "species": "dog",
         "minLbs": 8.1,
-        "maxLbs": 25.0,
+        "maxLbs": 25,
         "minInclusive": true,
         "maxInclusive": true
       },
@@ -918,7 +996,7 @@
         "product": "Sentinel Spectrum Chews",
         "species": "dog",
         "minLbs": 25.1,
-        "maxLbs": 50.0,
+        "maxLbs": 50,
         "minInclusive": true,
         "maxInclusive": true
       },
@@ -926,7 +1004,7 @@
         "product": "Sentinel Spectrum Chews",
         "species": "dog",
         "minLbs": 50.1,
-        "maxLbs": 100.0,
+        "maxLbs": 100,
         "minInclusive": true,
         "maxInclusive": true
       },
@@ -942,31 +1020,31 @@
         "product": "Bravecto Chews",
         "species": "dog",
         "minLbs": 9.9,
-        "maxLbs": 22.0,
+        "maxLbs": 22,
         "minInclusive": false,
         "maxInclusive": true
       },
       "band-bravecto-22-44": {
         "product": "Bravecto Chews",
         "species": "dog",
-        "minLbs": 22.0,
-        "maxLbs": 44.0,
+        "minLbs": 22,
+        "maxLbs": 44,
         "minInclusive": false,
         "maxInclusive": true
       },
       "band-bravecto-44-88": {
         "product": "Bravecto Chews",
         "species": "dog",
-        "minLbs": 44.0,
-        "maxLbs": 88.0,
+        "minLbs": 44,
+        "maxLbs": 88,
         "minInclusive": false,
         "maxInclusive": true
       },
       "band-bravecto-88-123": {
         "product": "Bravecto Chews",
         "species": "dog",
-        "minLbs": 88.0,
-        "maxLbs": 123.0,
+        "minLbs": 88,
+        "maxLbs": 123,
         "minInclusive": false,
         "maxInclusive": true
       }

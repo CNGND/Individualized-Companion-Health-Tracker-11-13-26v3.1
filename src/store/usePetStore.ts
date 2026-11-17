@@ -86,7 +86,7 @@ export const usePetStore = create<PetState>()(
       resetDemo: () => set({ ledgers: { [firstMonth.month]: firstMonth } })
     }),
     {
-      name: "pet-health-demo-ledger-v2",
+      name: "pet-health-demo-ledger-v3",
       partialize: (s) => ({ ledgers: s.ledgers })
     }
   )

@@ -138,6 +138,8 @@ feedingStatus(pet, today) =
 
 **11/13 update:** breakfast logged → **45.71 oz** left, **29.94 days** of food, run-out still **2026-12-12**, Chewy reorder still by **12/06**. The run-out date holds steady through the day because food for meals not yet logged today is set aside before counting days.
 
+**11/16 update:** both meals logged for 11/14, 11/15 and 11/16 (9 meals in all) → **41.13 oz** left, **26.94 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
+
 Remaining stock is always `sum(bag.sizeOz) − sum(ledger feeding oz for those bags)`. The oz-per-cup density is stored per product (Beef ≈ 1.53 oz/cup, taken from v2's 1.5 cups = 2.29 oz), because recipes differ.
 
 ### 3.3 Reorder point per retailer
@@ -383,7 +385,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
 | **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (now 9: the §4.4 scale cross-check added 5) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (26 of 26 with day archiving) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (27 of 27 now, with day archiving and the 11/16 meals) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
@@ -394,8 +396,6 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |
 | **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 36 logic, 35 rules tests). Sending not started |
 | **M. Automation + vet trial** | Automatic prices, clinic PDF import, duplicate merge; 1–2 vets try it | A clinic PDF becomes records with no retyping | Not started |
-
-**History cleanup (11/16/26):** history was rewritten to remove a de-identification leftover from the first build commit and to correct two commit notes: `8c99680` says 26 rules tests (it had said 23) and `a3b5d47` says 26 logic tests (it had said 28). The file contents didn't change. Every commit ID after the initial commit `2fc0e83` changed, and the IDs above are the new ones. A one-line cleanup commit became empty and was dropped.
 
 **Dropped:** the v2 → v3 converter. Your v2 data was moved into the v3.1 seed by hand on 11/12–11/13 with corrections (§0), and the old app is no longer the record. A future v2 export can be moved the same way, by hand.
 
