@@ -12,7 +12,7 @@ import { appendFeeding, appendVoid, archiveDay, feedingStatus, flatEntries } fro
 import { inventorySummary } from "./inventory.ts";
 import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
 import { findBand } from "./bands.ts";
-import { cbpiScores, checkEvaluation, h5m2Score } from "./scales.ts";
+import { FMPI_SF, PAIN_INSTRUMENT, cbpiScores, checkEvaluation, checkFmpi, h5m2Score } from "./scales.ts";
 import { screenIngredients } from "./allergens.ts";
 
 const seed = JSON.parse(readFileSync(new URL("../../data/seed_template_v3.json", import.meta.url), "utf8")) as Seed;
@@ -259,9 +259,9 @@ test("bands: gaps, out-of-range and stale weights never get a pick", () => {
 
 test("scales: CBPI and H5M2 scores are calculated from answers", () => {
   const q1 = pet.evaluations["eval-2026-Q1"];
-  assert.deepEqual(cbpiScores(q1.cbpi), { painSeverity: 1, painInterference: 1.17 });
+  assert.deepEqual(cbpiScores(q1.cbpi!), { painSeverity: 1, painInterference: 1.17 });
   const q3 = pet.evaluations["eval-2026-Q3"];
-  assert.deepEqual(cbpiScores(q3.cbpi), { painSeverity: 0.5, painInterference: 0.67 });
+  assert.deepEqual(cbpiScores(q3.cbpi!), { painSeverity: 0.5, painInterference: 0.67 });
   assert.deepEqual(h5m2Score(q3.h5m2), { total: 66, max: 70, acceptable: true });
   assert.equal(h5m2Score(q1.h5m2).total, 60);
 });
@@ -293,7 +293,7 @@ test("scale cross-check: seed scores are all in range; no liver, GI or dental ch
 test("scale cross-check: impossible values are errors", () => {
   const q1 = structuredClone(pet.evaluations["eval-2026-Q1"]);
   q1.h5m2.hurt = 11;
-  q1.cbpi.worstPain = 0;
+  q1.cbpi!.worstPain = 0;
   q1.wsava.bcs = 10;
   const levels = checkEvaluation(q1);
   const errors = levels.filter((i) => i.level === "error").map((i) => i.message);
@@ -308,6 +308,29 @@ test("CBPI quality of life: optional, but only the five answers on the form", ()
   assert.deepEqual(checkEvaluation(e).filter((i) => i.level === "error"), []);
   (e as { cbpiQualityOfLife?: string }).cbpiQualityOfLife = "great";
   assert.equal(checkEvaluation(e).filter((i) => i.level === "error").length, 1);
+});
+
+test("pain questionnaire by species: CBPI for dogs, FMPI-sf for cats", () => {
+  assert.equal(PAIN_INSTRUMENT.dog, "CBPI");
+  assert.equal(PAIN_INSTRUMENT.cat, "FMPI-sf");
+  const dogEval = structuredClone(pet.evaluations["eval-2026-Q3"]);
+  assert.deepEqual(checkEvaluation(dogEval, "dog").filter((i) => i.level === "error"), []);
+  const errs = (e: typeof dogEval, s: "dog" | "cat") => checkEvaluation(e, s).filter((i) => i.level === "error").map((i) => i.message);
+  assert.ok(errs(dogEval, "cat").some((m) => m.includes("validated for dogs only")), "CBPI on a cat is refused");
+  const catEval = { ...structuredClone(dogEval), cbpi: undefined, cbpiQualityOfLife: undefined };
+  assert.deepEqual(errs(catEval, "cat"), [], "a cat with no pain answers yet is fine");
+  const withFmpi = { ...catEval, fmpi: { formVersion: "x", items: { "1": 2 } } };
+  assert.ok(errs(withFmpi, "dog").some((m) => m.includes("feline questionnaire")), "FMPI-sf on a dog is refused");
+  assert.ok(errs({ ...dogEval, cbpi: undefined }, "dog").includes("CBPI answers missing"));
+});
+
+test("FMPI-sf: no wording or scale is invented before the official form is loaded", () => {
+  assert.equal(FMPI_SF.status, "form-not-loaded");
+  assert.equal(FMPI_SF.itemCount, 0);
+  assert.match(checkFmpi({ formVersion: "x", items: { "1": 1 } })[0], /form isn't loaded/);
+  const loaded = { ...FMPI_SF, status: "loaded" as const, itemCount: 2, answerMin: 0, answerMax: 4 };
+  assert.deepEqual(checkFmpi({ formVersion: "x", items: { "1": 0, "2": 4 } }, loaded), []);
+  assert.equal(checkFmpi({ formVersion: "x", items: { "1": 5 } }, loaded).length, 2);
 });
 
 test("archiving one past day: entries leave the ledger, food left stays exact", () => {

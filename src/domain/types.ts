@@ -70,6 +70,9 @@ export interface H5m2Answers {
   moreGoodDays: number;
 }
 
+/** FMPI-sf answers keyed by item number ("1", "2", ...). Wording comes only from the official form. */
+export interface FmpiAnswers { formVersion: string; items: Record<string, number> }
+
 export type CbpiQualityOfLife = "poor" | "fair" | "good" | "veryGood" | "excellent";
 
 export interface Evaluation {
@@ -78,7 +81,10 @@ export interface Evaluation {
   evaluationDate: string;
   evaluatedBy: string;
   h5m2: H5m2Answers;
-  cbpi: CbpiAnswers;
+  /** Dogs only: Canine Brief Pain Inventory (validated for dogs). */
+  cbpi?: CbpiAnswers;
+  /** Cats only: Feline Musculoskeletal Pain Index, short form. See FMPI_SF in scales.ts. */
+  fmpi?: FmpiAnswers;
   wsava: { bcs: number; mcs: "normal" | "mild" | "moderate" | "marked"; weightRef: string };
   /** CBPI's last question, optional: overall quality of life. Not part of either pain score. */
   cbpiQualityOfLife?: CbpiQualityOfLife;
