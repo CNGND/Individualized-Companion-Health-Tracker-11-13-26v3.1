@@ -130,19 +130,36 @@ test("inventory: after 11/13 breakfast: 45.71 oz, 29.94 days, run-out 12/12", ()
   assert.equal(s.runOutDate, "2026-12-12");
 });
 
-test("seed state after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out still 12/12", () => {
+test("after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out 12/12", () => {
+  const through16 = ledgerThrough(seedLedger, "2026-11-16");
   for (const day of ["2026-11-14", "2026-11-15", "2026-11-16"]) {
-    const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, day);
+    const st = feedingStatus(pet.feedingPlan, flatEntries(through16), pet.petId, day);
     assert.ok(st.every((x) => x.fed), `${day}: both meals fed`);
   }
-  assert.equal(seedLedger.entryCount, 9);
-  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-16", 0));
+  assert.equal(through16.entryCount, 9);
+  const s = inventorySummary(summaryArgs(flatEntries(through16), "2026-11-16", 0));
   assert.equal(s.remainingOz, 41.13);
   assert.equal(s.daysOnHand, 26.94);
   assert.equal(s.runOutDate, "2026-12-12");
+});
+
+test("seed state 11/23, breakfast fed, dinner due: 22 meals, 31.21 oz, 20.45 days, run-out 12/12", () => {
+  const today = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, "2026-11-23");
+  assert.deepEqual(today.map((x) => [x.slot, x.fed]), [["breakfast", true], ["dinner", false]]);
+  for (let d = 17; d <= 22; d++) {
+    const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, `2026-11-${d}`);
+    assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
+  }
+  assert.equal(seedLedger.entryCount, 22);
+  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-23", 1));
+  assert.equal(s.remainingOz, 31.21);
+  assert.equal(s.daysOnHand, 20.45);
+  assert.equal(s.runOutDate, "2026-12-12");
+  assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
+    [["chewy", "2026-12-06"], ["amazon", "2026-12-07"], ["local-premier", "2026-12-09"]]);
   assert.deepEqual(seed.exportSnapshot, {
     ...(seed.exportSnapshot as object),
-    asOfLocalDate: "2026-11-16",
+    asOfLocalDate: "2026-11-23",
     openBagRemainingOz: s.remainingOz,
     daysOfFoodOnHand: s.daysOnHand,
     projectedRunOutDate: s.runOutDate
