@@ -5,7 +5,7 @@
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-16T23:59:00-05:00",
+    "exportedAt": "2026-11-23T12:00:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources.",
     "changes": [
       "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
@@ -13,7 +13,8 @@
       "3.3.0 (11/16): users/{uid} document with notificationPrefs (master switch, alert types, due-date lead days, as found / daily / weekly)",
       "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16",
       "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins",
-      "3.3.0 (11/16): optional CBPI overall quality-of-life answer (cbpiQualityOfLife) on each quarterly check-in; blank in past quarters"
+      "3.3.0 (11/16): optional CBPI overall quality-of-life answer (cbpiQualityOfLife) on each quarterly check-in; blank in past quarters",
+      "3.3.0 (11/23): both meals logged 11/17 to 11/22, plus 11/23 breakfast (11/23 dinner not yet fed)"
     ]
   },
   "household": {
@@ -590,7 +591,7 @@
   },
   "pets/pet_ivory_demo/ledger/2026-11": {
     "month": "2026-11",
-    "entryCount": 9,
+    "entryCount": 22,
     "capacity": 200,
     "days": {
       "2026-11-12": {
@@ -710,22 +711,192 @@
           "device": "demo",
           "via": "button"
         }
+      },
+      "2026-11-17": {
+        "pet_ivory_demo_2026-11-17_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-17",
+          "loggedAt": "2026-11-17T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-17_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-17",
+          "loggedAt": "2026-11-17T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-18": {
+        "pet_ivory_demo_2026-11-18_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-18",
+          "loggedAt": "2026-11-18T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-18_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-18",
+          "loggedAt": "2026-11-18T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-19": {
+        "pet_ivory_demo_2026-11-19_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-19",
+          "loggedAt": "2026-11-19T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-19_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-19",
+          "loggedAt": "2026-11-19T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-20": {
+        "pet_ivory_demo_2026-11-20_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-20",
+          "loggedAt": "2026-11-20T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-20_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-20",
+          "loggedAt": "2026-11-20T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-21": {
+        "pet_ivory_demo_2026-11-21_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-21",
+          "loggedAt": "2026-11-21T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-21_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-21",
+          "loggedAt": "2026-11-21T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-22": {
+        "pet_ivory_demo_2026-11-22_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-22",
+          "loggedAt": "2026-11-22T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-11-22_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-22",
+          "loggedAt": "2026-11-22T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-11-23": {
+        "pet_ivory_demo_2026-11-23_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-11-23",
+          "loggedAt": "2026-11-23T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
       }
     },
     "archivedDays": {},
-    "lastDay": "2026-11-16",
-    "lastEntryId": "pet_ivory_demo_2026-11-16_dinner"
+    "lastDay": "2026-11-23",
+    "lastEntryId": "pet_ivory_demo_2026-11-23_breakfast"
   },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
-    "asOfLocalDate": "2026-11-16",
+    "asOfLocalDate": "2026-11-23",
     "timezone": "America/Detroit",
     "feedingStatus": {
-      "breakfast": "pet_ivory_demo_2026-11-16_breakfast",
-      "dinner": "pet_ivory_demo_2026-11-16_dinner"
+      "breakfast": "pet_ivory_demo_2026-11-23_breakfast",
+      "dinner": null
     },
-    "openBagRemainingOz": 41.13,
-    "daysOfFoodOnHand": 26.94,
+    "openBagRemainingOz": 31.21,
+    "daysOfFoodOnHand": 20.45,
     "projectedRunOutDate": "2026-12-12"
   },
   "catalog/products": {
