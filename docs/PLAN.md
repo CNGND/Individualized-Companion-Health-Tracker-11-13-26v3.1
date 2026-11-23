@@ -193,7 +193,8 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 ### 4.4 Quarterly scales
 
 - **H5M2**: 7 domains rated 0–10, total out of 70, with ≥35 as the acceptable-quality-of-life line.
-- **CBPI**: pain severity (mean of 4 items) and pain interference (mean of 6 items), calculated and never typed in. The form's last question, **overall quality of life** (Poor, Fair, Good, Very Good, Excellent), is **optional** on each quarterly check-in and isn't part of either score.
+- **CBPI (dogs only)**: pain severity (mean of 4 items) and pain interference (mean of 6 items), calculated and never typed in. CBPI is validated for dogs, so it's refused for cats. The form's last question, **overall quality of life** (Poor, Fair, Good, Very Good, Excellent), is **optional** on each quarterly check-in and isn't part of either score.
+- **FMPI-sf (cats only)**: the Feline Musculoskeletal Pain Index, short form, replaces CBPI for cats. It's copyrighted by NC State University, must be used exactly as published, and needs an NC State license for commercial use. The build holds no question wording or guessed scale: cat pain answers stay unavailable until the official form is obtained and loaded (11/23).
 - **WSAVA**: BCS out of 9, and MCS (normal, mild, moderate, marked).
 - **Views**: a quarterly trend view and a scale-by-scale wizard, as in v2.
 - **Cross-check of the seed (11/16):** every H5M2 total (63, 60, 63, 66) and CBPI score recalculates exactly to the v2 values, and every item is in range. Weights and BCS 5/9 agree. The code now runs `checkEvaluation()` on every evaluation. Findings:

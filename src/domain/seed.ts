@@ -95,7 +95,7 @@ export function validateSeed(seed: Seed): Issue[] {
     if (!pet.weights[e.wsava.weightRef]) err(`evaluations.${id}`, "wsava.weightRef points to no weight");
     if (JSON.stringify(e).includes('"score"')) err(`evaluations.${id}`, "numeric organ scores were removed (D9)");
     if (JSON.stringify(e).includes("chickenAvoided")) err(`evaluations.${id}`, "chickenAvoided moved to allergenProfile (D12)");
-    for (const issue of checkEvaluation(e)) {
+    for (const issue of checkEvaluation(e, pet.demographics.species)) {
       (issue.level === "error" ? err : warn)(`evaluations.${id}`, issue.message);
     }
     const w = pet.weights[e.wsava.weightRef];
