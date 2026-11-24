@@ -143,17 +143,17 @@ test("after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out 12/12", () => {
   assert.equal(s.runOutDate, "2026-12-12");
 });
 
-test("seed state 11/23, breakfast fed, dinner due: 22 meals, 31.21 oz, 20.45 days, run-out 12/12", () => {
+test("seed state after 11/23 dinner: 23 meals, 30.45 oz, 19.95 days, run-out 12/12", () => {
   const today = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, "2026-11-23");
-  assert.deepEqual(today.map((x) => [x.slot, x.fed]), [["breakfast", true], ["dinner", false]]);
-  for (let d = 17; d <= 22; d++) {
+  assert.deepEqual(today.map((x) => [x.slot, x.fed]), [["breakfast", true], ["dinner", true]]);
+  for (let d = 17; d <= 23; d++) {
     const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, `2026-11-${d}`);
     assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
   }
-  assert.equal(seedLedger.entryCount, 22);
-  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-23", 1));
-  assert.equal(s.remainingOz, 31.21);
-  assert.equal(s.daysOnHand, 20.45);
+  assert.equal(seedLedger.entryCount, 23);
+  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-23", 0));
+  assert.equal(s.remainingOz, 30.45);
+  assert.equal(s.daysOnHand, 19.95);
   assert.equal(s.runOutDate, "2026-12-12");
   assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
     [["chewy", "2026-12-06"], ["amazon", "2026-12-07"], ["local-premier", "2026-12-09"]]);

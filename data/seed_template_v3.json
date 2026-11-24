@@ -5,7 +5,7 @@
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-23T12:00:00-05:00",
+    "exportedAt": "2026-11-23T19:45:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources.",
     "changes": [
       "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
@@ -14,8 +14,8 @@
       "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16",
       "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins",
       "3.3.0 (11/16): optional CBPI overall quality-of-life answer (cbpiQualityOfLife) on each quarterly check-in; blank in past quarters",
-      "3.3.0 (11/23): both meals logged 11/17 to 11/22, plus 11/23 breakfast (11/23 dinner not yet fed)",
-      "3.3.0 (11/23): pain questionnaire by species: CBPI for dogs only; cats use FMPI-sf (official NC State form required; not yet loaded)"
+      "3.3.0 (11/23): pain questionnaire by species: CBPI for dogs only; cats use FMPI-sf (official NC State form required; not yet loaded)",
+      "3.3.0 (11/23): both meals logged 11/17 to 11/23 (23 meals since the bag was opened)"
     ]
   },
   "household": {
@@ -592,7 +592,7 @@
   },
   "pets/pet_ivory_demo/ledger/2026-11": {
     "month": "2026-11",
-    "entryCount": 22,
+    "entryCount": 23,
     "capacity": 200,
     "days": {
       "2026-11-12": {
@@ -881,12 +881,24 @@
           "by": "user_demo_owner",
           "device": "demo",
           "via": "button"
+        },
+        "pet_ivory_demo_2026-11-23_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-11-23",
+          "loggedAt": "2026-11-23T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "quick_care_modal"
         }
       }
     },
     "archivedDays": {},
     "lastDay": "2026-11-23",
-    "lastEntryId": "pet_ivory_demo_2026-11-23_breakfast"
+    "lastEntryId": "pet_ivory_demo_2026-11-23_dinner"
   },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
@@ -894,10 +906,10 @@
     "timezone": "America/Detroit",
     "feedingStatus": {
       "breakfast": "pet_ivory_demo_2026-11-23_breakfast",
-      "dinner": null
+      "dinner": "pet_ivory_demo_2026-11-23_dinner"
     },
-    "openBagRemainingOz": 31.21,
-    "daysOfFoodOnHand": 20.45,
+    "openBagRemainingOz": 30.45,
+    "daysOfFoodOnHand": 19.95,
     "projectedRunOutDate": "2026-12-12"
   },
   "catalog/products": {

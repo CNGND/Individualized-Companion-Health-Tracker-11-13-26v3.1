@@ -143,6 +143,8 @@ feedingStatus(pet, today) =
 
 **11/16 update:** both meals logged for 11/14, 11/15 and 11/16 (9 meals in all) → **41.13 oz** left, **26.94 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
 
+**11/23 update:** both meals logged 11/17 through 11/23 (23 meals in all) → **30.45 oz** left, **19.95 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
+
 Remaining stock is always `sum(bag.sizeOz) − sum(ledger feeding oz for those bags)`. The oz-per-cup density is stored per product (Beef ≈ 1.53 oz/cup, taken from v2's 1.5 cups = 2.29 oz), because recipes differ.
 
 ### 3.3 Reorder point per retailer
