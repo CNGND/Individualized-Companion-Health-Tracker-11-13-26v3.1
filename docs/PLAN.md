@@ -144,6 +144,8 @@ feedingStatus(pet, today) =
 
 **11/23 update:** both meals logged 11/17 through 11/23 (23 meals in all) → **30.45 oz** left, **19.95 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
 
+**11/30 update:** both meals logged 11/24 through 11/30 (37 meals in all) → **19.77 oz** left, **12.95 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
+
 Remaining stock is always `sum(bag.sizeOz) − sum(ledger feeding oz for those bags)`. The oz-per-cup density is stored per product (Beef ≈ 1.53 oz/cup, taken from v2's 1.5 cups = 2.29 oz), because recipes differ.
 
 ### 3.3 Reorder point per retailer
@@ -387,7 +389,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
 | **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (28 of 28 now, with day archiving, the 11/16 meals and the optional quality-of-life question) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (32 of 32 now, including archiving, the logged meals, quality of life and species-specific pain questionnaires) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
