@@ -143,23 +143,34 @@ test("after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out 12/12", () => {
   assert.equal(s.runOutDate, "2026-12-12");
 });
 
-test("seed state after 11/23 dinner: 23 meals, 30.45 oz, 19.95 days, run-out 12/12", () => {
-  const today = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, "2026-11-23");
-  assert.deepEqual(today.map((x) => [x.slot, x.fed]), [["breakfast", true], ["dinner", true]]);
+test("after 11/23 dinner: 23 meals, 30.45 oz, 19.95 days, run-out 12/12", () => {
+  const through23 = ledgerThrough(seedLedger, "2026-11-23");
   for (let d = 17; d <= 23; d++) {
+    const st = feedingStatus(pet.feedingPlan, flatEntries(through23), pet.petId, `2026-11-${d}`);
+    assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
+  }
+  assert.equal(through23.entryCount, 23);
+  const s = inventorySummary(summaryArgs(flatEntries(through23), "2026-11-23", 0));
+  assert.equal(s.remainingOz, 30.45);
+  assert.equal(s.daysOnHand, 19.95);
+  assert.equal(s.runOutDate, "2026-12-12");
+});
+
+test("seed state after 11/30 dinner: 37 meals, 19.77 oz, 12.95 days, run-out 12/12", () => {
+  for (let d = 24; d <= 30; d++) {
     const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, `2026-11-${d}`);
     assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
   }
-  assert.equal(seedLedger.entryCount, 23);
-  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-23", 0));
-  assert.equal(s.remainingOz, 30.45);
-  assert.equal(s.daysOnHand, 19.95);
+  assert.equal(seedLedger.entryCount, 37);
+  const s = inventorySummary(summaryArgs(flatEntries(seedLedger), "2026-11-30", 0));
+  assert.equal(s.remainingOz, 19.77);
+  assert.equal(s.daysOnHand, 12.95);
   assert.equal(s.runOutDate, "2026-12-12");
   assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
     [["chewy", "2026-12-06"], ["amazon", "2026-12-07"], ["local-premier", "2026-12-09"]]);
   assert.deepEqual(seed.exportSnapshot, {
     ...(seed.exportSnapshot as object),
-    asOfLocalDate: "2026-11-23",
+    asOfLocalDate: "2026-11-30",
     openBagRemainingOz: s.remainingOz,
     daysOfFoodOnHand: s.daysOnHand,
     projectedRunOutDate: s.runOutDate
