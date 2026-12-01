@@ -362,7 +362,7 @@ test("archive one-day margin: a day waits until it has ended everywhere", () => 
 test("antigens: codes fit the species, and combination names stay within one species", () => {
   const D = seed.dictionaries as { antigens: Record<string, string>; antigenSpecies: Record<string, string[]>; vaccineAliases: Record<string, string[]> };
   assert.deepEqual(D.vaccineAliases.FVRCP, ["FHV-1", "FCV", "FPV"]);
-  for (const a of ["DHPP", "DA2PP", "DAPP"]) assert.deepEqual(D.vaccineAliases[a], ["CDV", "CAV-2", "CPV-2", "CPI"]);
+  for (const a of ["DHPP", "DA2PP", "DAPP"]) assert.deepEqual(D.vaccineAliases[a], ["CDV", "CAV-2", "CPV-2", "CPiV"]);
   assert.deepEqual(D.vaccineAliases.DHP, ["CDV", "CAV-2", "CPV-2"], "DHP has no parainfluenza");
   assert.deepEqual(D.antigenSpecies.RABIES, ["dog", "cat"]);
   for (const r of Object.values(pet.records)) for (const a of r.antigens ?? []) assert.ok(D.antigenSpecies[a].includes("dog"), `${a} on Ivory`);
@@ -370,6 +370,19 @@ test("antigens: codes fit the species, and combination names stay within one spe
   const p = wrong[Object.keys(wrong).find((k) => k.startsWith("pets/") && !k.includes("/ledger"))!] as typeof pet;
   p.records["rec-vac-da2pp-2026"].antigens!.push("FCV");
   assert.ok(validateSeed(wrong).some((i) => i.level === "error" && i.message.includes("FCV") && i.message.includes("not a dog antigen")));
+});
+
+test("antigens match WSAVA 2016: core sets, non-core parainfluenza, shared rabies and Bordetella", () => {
+  const D = seed.dictionaries as { antigenSpecies: Record<string, string[]>; antigenGuidance: Record<string, Record<string, string>> };
+  const core = (sp: string) => Object.entries(D.antigenGuidance).filter(([, g]) => g[sp] === "core").map(([a]) => a).sort();
+  assert.deepEqual(core("dog"), ["CAV-2", "CDV", "CPV-2"]);
+  assert.deepEqual(core("cat"), ["FCV", "FHV-1", "FPV"]);
+  assert.equal(D.antigenGuidance.CPiV.dog, "non-core", "parainfluenza is non-core even inside DHPP");
+  assert.equal(D.antigenGuidance.FeLV.cat, "non-core");
+  assert.deepEqual(D.antigenSpecies.RABIES, ["dog", "cat"]);
+  assert.deepEqual(D.antigenSpecies.BORDETELLA, ["dog", "cat"]);
+  for (const a of Object.keys(D.antigenSpecies))
+    for (const sp of D.antigenSpecies[a]) assert.ok(D.antigenGuidance[a]?.[sp], `${a} has guidance for ${sp}`);
 });
 
 test("archiving one past day: entries leave the ledger, food left stays exact", () => {

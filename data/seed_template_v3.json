@@ -70,7 +70,7 @@
           "CDV",
           "CAV-2",
           "CPV-2",
-          "CPI"
+          "CPiV"
         ],
         "productName": "[Product Name]",
         "manufacturer": "[Manufacturer]",
@@ -1171,43 +1171,51 @@
     "antigens": {
       "CDV": "Canine distemper virus",
       "CAV-2": "Canine adenovirus type 2 (also protects against CAV-1, infectious canine hepatitis)",
-      "CPV-2": "Canine parvovirus",
-      "CPI": "Canine parainfluenza virus (CPiV)",
-      "RABIES": "Rabies",
-      "LEPTO-CAN": "Leptospira Canicola",
-      "LEPTO-GRIP": "Leptospira Grippotyphosa",
-      "LEPTO-ICT": "Leptospira Icterohaemorrhagiae",
-      "LEPTO-POM": "Leptospira Pomona",
+      "CAV-1": "Canine adenovirus type 1 (infectious canine hepatitis)",
+      "CPV-2": "Canine parvovirus type 2 and its variants",
+      "CPiV": "Canine parainfluenza virus",
+      "RABIES": "Rabies virus",
+      "LEPTO-CAN": "Leptospira interrogans serogroup Canicola",
+      "LEPTO-ICT": "Leptospira interrogans serogroup Icterohaemorrhagiae",
+      "LEPTO-GRIP": "Leptospira serogroup Grippotyphosa",
+      "LEPTO-POM": "Leptospira serogroup Pomona",
+      "LEPTO-AUS": "Leptospira serogroup Australis",
       "BORDETELLA": "Bordetella bronchiseptica",
+      "BORRELIA": "Borrelia burgdorferi (Lyme disease)",
+      "CIV-H3N8": "Canine influenza virus H3N8",
+      "CCV": "Canine coronavirus",
+      "FPV": "Feline panleukopenia (feline parvovirus)",
       "FHV-1": "Feline herpesvirus type 1 (feline viral rhinotracheitis)",
       "FCV": "Feline calicivirus",
-      "FPV": "Feline panleukopenia",
-      "FeLV": "Feline leukemia virus"
+      "FeLV": "Feline leukemia virus",
+      "FIV": "Feline immunodeficiency virus",
+      "CHLAMYDIA": "Chlamydia felis",
+      "FIP": "Feline infectious peritonitis"
     },
     "vaccineAliases": {
       "DA2PP": [
         "CDV",
         "CAV-2",
         "CPV-2",
-        "CPI"
+        "CPiV"
       ],
       "DHPP": [
         "CDV",
         "CAV-2",
         "CPV-2",
-        "CPI"
+        "CPiV"
       ],
       "DAPP": [
         "CDV",
         "CAV-2",
         "CPV-2",
-        "CPI"
+        "CPiV"
       ],
       "DA2P-CPV": [
         "CDV",
         "CAV-2",
         "CPV-2",
-        "CPI"
+        "CPiV"
       ],
       "DHP": [
         "CDV",
@@ -1226,7 +1234,7 @@
         "LEPTO-POM"
       ]
     },
-    "vaccineAliasNote": "Letters in combination names: D = distemper (CDV), A2 or H = adenovirus type 2 (CAV-2; the H stands for the hepatitis it prevents), P = parainfluenza (CPI) and P/CPV = parvovirus (CPV-2); FVRCP = feline viral rhinotracheitis (FHV-1), calicivirus (FCV), panleukopenia (FPV). A combination name expands only within one species. Unknown clinic text or SKUs go to an owner-review queue and are never guessed. Confirm DA2P-CPV includes parainfluenza against the clinic invoice.",
+    "vaccineAliasNote": "Letters in combination names: D = distemper (CDV), A2 or H = adenovirus type 2 (CAV-2; the H stands for the hepatitis it prevents), P = parainfluenza (CPiV) and P/CPV = parvovirus (CPV-2); FVRCP = feline viral rhinotracheitis (FHV-1), calicivirus (FCV), panleukopenia (FPV). A combination name expands only within one species. Unknown clinic text or SKUs go to an owner-review queue and are never guessed. Confirm DA2P-CPV includes parainfluenza against the clinic invoice.",
     "allergenSynonyms": {
       "chicken": {
         "match": [
@@ -1341,10 +1349,13 @@
       "CAV-2": [
         "dog"
       ],
+      "CAV-1": [
+        "dog"
+      ],
       "CPV-2": [
         "dog"
       ],
-      "CPI": [
+      "CPiV": [
         "dog"
       ],
       "RABIES": [
@@ -1354,17 +1365,33 @@
       "LEPTO-CAN": [
         "dog"
       ],
-      "LEPTO-GRIP": [
+      "LEPTO-ICT": [
         "dog"
       ],
-      "LEPTO-ICT": [
+      "LEPTO-GRIP": [
         "dog"
       ],
       "LEPTO-POM": [
         "dog"
       ],
-      "BORDETELLA": [
+      "LEPTO-AUS": [
         "dog"
+      ],
+      "BORDETELLA": [
+        "dog",
+        "cat"
+      ],
+      "BORRELIA": [
+        "dog"
+      ],
+      "CIV-H3N8": [
+        "dog"
+      ],
+      "CCV": [
+        "dog"
+      ],
+      "FPV": [
+        "cat"
       ],
       "FHV-1": [
         "cat"
@@ -1372,12 +1399,94 @@
       "FCV": [
         "cat"
       ],
-      "FPV": [
-        "cat"
-      ],
       "FeLV": [
         "cat"
+      ],
+      "FIV": [
+        "cat"
+      ],
+      "CHLAMYDIA": [
+        "cat"
+      ],
+      "FIP": [
+        "cat"
       ]
+    },
+    "antigenGuidance": {
+      "CDV": {
+        "dog": "core"
+      },
+      "CAV-2": {
+        "dog": "core"
+      },
+      "CAV-1": {
+        "dog": "not recommended where CAV-2 MLV is available"
+      },
+      "CPV-2": {
+        "dog": "core"
+      },
+      "CPiV": {
+        "dog": "non-core"
+      },
+      "RABIES": {
+        "dog": "core where required by law or endemic",
+        "cat": "core where endemic"
+      },
+      "LEPTO-CAN": {
+        "dog": "non-core"
+      },
+      "LEPTO-ICT": {
+        "dog": "non-core"
+      },
+      "LEPTO-GRIP": {
+        "dog": "non-core"
+      },
+      "LEPTO-POM": {
+        "dog": "non-core"
+      },
+      "LEPTO-AUS": {
+        "dog": "non-core"
+      },
+      "BORDETELLA": {
+        "dog": "non-core",
+        "cat": "non-core"
+      },
+      "BORRELIA": {
+        "dog": "non-core"
+      },
+      "CIV-H3N8": {
+        "dog": "non-core"
+      },
+      "CCV": {
+        "dog": "not recommended"
+      },
+      "FPV": {
+        "cat": "core"
+      },
+      "FHV-1": {
+        "cat": "core"
+      },
+      "FCV": {
+        "cat": "core"
+      },
+      "FeLV": {
+        "cat": "non-core"
+      },
+      "FIV": {
+        "cat": "non-core"
+      },
+      "CHLAMYDIA": {
+        "cat": "non-core"
+      },
+      "FIP": {
+        "cat": "not recommended"
+      }
+    },
+    "antigenGuidanceSource": {
+      "title": "WSAVA Guidelines for the Vaccination of Dogs and Cats (Day, Horzinek, Schultz, Squires)",
+      "journal": "Journal of Small Animal Practice 57, January 2016",
+      "tables": "Table 1 (dogs), Table 3 (cats)",
+      "note": "Your clinic or local law may differ: rabies is a legal requirement in many places, and the AAHA/AAFP 2020 feline guidelines treat FeLV as core for cats under 1 year. The app shows these labels; it never changes a vet's plan."
     }
   },
   "removedFromV2": [

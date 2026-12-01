@@ -306,6 +306,13 @@ test("owner creates a link of up to 14 days; longer is refused", async () => {
   await assertSucceeds(setDoc(doc(as("alice"), `shares/${TOKEN}`), share(13.9)));
   await assertFails(setDoc(doc(as("alice"), `shares/${"t".repeat(40)}`), share(15)));
 });
+test("a link can carry the full vaccine history, older doses included", async () => {
+  const vaccineHistory = [
+    { given: "2025-08-01", expires: "2026-08-01", antigens: ["CDV", "CAV-2", "CPV-2", "CPiV"], clinicText: "DA2PP", status: "replaced" },
+    { given: "2026-08-01", expires: "2027-08-01", antigens: ["CDV", "CAV-2", "CPV-2", "CPiV"], clinicText: "DA2PP", status: "current" }
+  ];
+  await assertSucceeds(setDoc(doc(as("alice"), `shares/${TOKEN}`), share(7, { snapshot: { ...snapshot, vaccineHistory } })));
+});
 test("members who aren't owners can't create links", async () => {
   await assertFails(setDoc(doc(as("bob"), `shares/${TOKEN}`), { ...share(7), createdBy: "bob" }));
 });

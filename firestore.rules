@@ -8,7 +8,7 @@ rules_version = '2';
 //  2. Every ledger entry's "by" must match the signed-in user.
 //  3. A pet's householdId can never change.
 //  4. Share links last at most 14 days; owners can revoke early or extend (to at most 14 days from now).
-//  5. Share links carry a fixed list of fields: never zip code or address.
+//  5. Share links carry a fixed list of fields (incl. full vaccine history): never zip code or address.
 //  6. Size limits on every write, set per plan tier in LIMITS(); per-user daily write limit.
 //  7. Demo data can never be written.
 //  8. Anything not explicitly allowed is denied.
@@ -317,7 +317,7 @@ service cloud.firestore {
       function validShare(d) {
         return d.keys().hasOnly(['householdId', 'petId', 'createdBy', 'createdAt', 'expiresAt', 'revoked', 'snapshot'])
           && d.snapshot.keys().hasOnly(['petName', 'species', 'breedText', 'sexStatus', 'dateOfBirth',
-                                        'allergies', 'vaccinesByAntigen', 'parasitePrevention',
+                                        'allergies', 'vaccinesByAntigen', 'vaccineHistory', 'parasitePrevention',
                                         'latestLabs', 'weightTrend', 'latestScales', 'generatedAt'])
           && d.revoked is bool
           && d.expiresAt is timestamp

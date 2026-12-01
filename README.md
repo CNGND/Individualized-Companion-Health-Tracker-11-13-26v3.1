@@ -48,7 +48,7 @@ flowchart LR
 2. The Codespace runs `npm install` for you. Then:
 
 ```bash
-npm test               # 35 logic tests
+npm test               # 36 logic tests
 npm run validate-seed  # Phase 0 report: 0 errors, 4 placeholder warnings
 npm run dev            # opens the app in a preview tab
 ```
@@ -81,7 +81,7 @@ Full log with proof for each step: [`docs/PLAN.md` §12](docs/PLAN.md#12-build-l
 |---|---|
 | A. Skeleton · B. Data model · C. Calculations · D. Screens · E. Robots | ✅ Done (commits `971b168`, `160e5eb`) |
 | F. Firebase project | ⏳ Waiting on owner |
-| H. Households (rules) | ✅ Rules + 38 emulator tests (`8c99680`, `a3b5d47`); screens next |
+| H. Households (rules) | ✅ Rules + 39 emulator tests (`8c99680`, `a3b5d47`); screens next |
 | G. Sign-in · I. Sync | Next |
 | Notification settings | In review: PR #2 |
 | J–M | Not started |
