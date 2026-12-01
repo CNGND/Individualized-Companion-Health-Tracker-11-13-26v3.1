@@ -1,12 +1,25 @@
 {
-  "schemaVersion": "3.2.0",
+  "schemaVersion": "3.3.0",
   "meta": {
     "app": "Pet Health & Wellbeing Tracker (template)",
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
     "exportedAt": "2026-11-30T19:00:00-05:00",
-    "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
+    "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources.",
+    "changes": [
+      "3.1.1 (11/13): 11/13 breakfast logged; as-coded timeline",
+      "3.2.0 (11/16): ledger grouped by day (days.YYYY-MM-DD.entryId) with archivedDays, so one past day can be archived and food left stays exact",
+      "3.3.0 (11/16): users/{uid} document with notificationPrefs (master switch, alert types, due-date lead days, as found / daily / weekly)",
+      "3.3.0 (11/16): both meals logged for 11/14, 11/15 and 11/16",
+      "3.3.0 (11/16): liver, GI and dental checklists removed from quarterly check-ins",
+      "3.3.0 (11/16): optional CBPI overall quality-of-life answer (cbpiQualityOfLife) on each quarterly check-in; blank in past quarters",
+      "3.3.0 (11/23): pain questionnaire by species: CBPI for dogs only; cats use FMPI-sf (official NC State form required; not yet loaded)",
+      "3.3.0 (11/23): both meals logged 11/17 to 11/23 (23 meals since the bag was opened)",
+      "3.3.0 (11/30): both meals logged 11/24 to 11/30 (37 meals since the bag was opened)",
+      "3.3.0 (11/30): antigen map tied to species (antigenSpecies); FVR renamed FHV-1; household time zone checked",
+      "3.3.0 (11/30): antigen map checked against WSAVA 2016 (Tables 1 and 3): CPI renamed CPiV, 8 antigens added, core/non-core guidance per species"
+    ]
   },
   "household": {
     "householdId": "hh_demo_001",
@@ -23,6 +36,23 @@
       }
     ],
     "address": "[Street Address], [City], [State] [ZIP]"
+  },
+  "users/user_demo_owner": {
+    "displayName": "[Owner Name]",
+    "notificationPrefs": {
+      "enabled": true,
+      "kinds": {
+        "dueDate": true,
+        "reorder": true,
+        "recall": true
+      },
+      "frequency": "daily",
+      "digestHour": 8,
+      "weeklyDay": 0,
+      "dueLeadDays": 7,
+      "recallsRightAway": true
+    },
+    "comment": "Defaults from src/domain/notifications.ts. Each household member has their own users/{uid} document."
   },
   "pets/pet_ivory_demo": {
     "petId": "pet_ivory_demo",

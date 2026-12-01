@@ -4,6 +4,7 @@
 import type { AllergenSynonyms, LedgerMonth, Offer, Pet, Product, Seed, WeightBand } from "./types.ts";
 import { checkEvaluation } from "./scales.ts";
 import { flatEntries } from "./feeding.ts";
+import { validatePrefs, type NotificationPrefs } from "./notifications.ts";
 import { isValidTimeZone } from "./dates.ts";
 
 export interface SeedParts {
@@ -119,6 +120,11 @@ export function validateSeed(seed: Seed): Issue[] {
   if (ledger.lastEntryId && !(ledger.lastEntryId in entries)) err("ledger", "lastEntryId points to no entry");
   for (const [id, e] of Object.entries(entries)) {
     if (e.bagRef && !pet.inventory.bags[e.bagRef]) err(`ledger.${id}`, `bagRef ${e.bagRef} not found`);
+  }
+  for (const [key, doc] of Object.entries(seed)) {
+    if (!/^users\/[^/]+$/.test(key)) continue;
+    const prefs = (doc as { notificationPrefs?: NotificationPrefs }).notificationPrefs;
+    if (prefs) for (const f of validatePrefs(prefs)) err(`${key}.notificationPrefs`, `invalid ${f}`);
   }
   // Household time zone: a real name, so "today" is the household's local day.
   const tz = (seed.household as { timezone?: unknown }).timezone;
