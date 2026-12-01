@@ -4,11 +4,11 @@ import { StatusChip } from "./StatusChip.tsx";
 import { fmtDate } from "./labels.ts";
 
 export function VaccinesCard() {
-  const { pet, antigens } = usePetStore((s) => s.parts);
+  const { pet, antigens, antigenSpecies } = usePetStore((s) => s.parts);
   const today = usePetStore((s) => s.today);
   const species = pet.demographics.species;
-  const felineOnly = new Set(["FVR", "FCV", "FPV", "FeLV"]);
-  const relevant = Object.keys(antigens).filter((a) => (species === "cat") === felineOnly.has(a) || a === "RABIES");
+  // Only antigens that apply to this pet's species (from the dictionary; rabies applies to both).
+  const relevant = Object.keys(antigens).filter((a) => antigenSpecies[a]?.includes(species));
 
   const records = Object.entries(pet.records)
     .filter(([, r]) => r.category !== "parasite_prevention")

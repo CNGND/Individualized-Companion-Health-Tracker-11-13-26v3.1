@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 
 import type { LedgerEntry, LedgerMonth, Seed } from "./types.ts";
 import { splitSeed, validateSeed } from "./seed.ts";
-import { addDays, daysBetween, localDate } from "./dates.ts";
+import { addDays, daysBetween, isValidTimeZone, lastArchivableDay, localDate } from "./dates.ts";
 import { appendFeeding, appendVoid, archiveDay, feedingStatus, flatEntries } from "./feeding.ts";
 import { inventorySummary } from "./inventory.ts";
 import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
@@ -342,6 +342,34 @@ test("FMPI-sf: no wording or scale is invented before the official form is loade
   const loaded = { ...FMPI_SF, status: "loaded" as const, itemCount: 2, answerMin: 0, answerMax: 4 };
   assert.deepEqual(checkFmpi({ formVersion: "x", items: { "1": 0, "2": 4 } }, loaded), []);
   assert.equal(checkFmpi({ formVersion: "x", items: { "1": 5 } }, loaded).length, 2);
+});
+
+test("time zone: only real time zone names are accepted", () => {
+  for (const ok of ["America/Detroit", "America/New_York", "Europe/London", "UTC"]) assert.ok(isValidTimeZone(ok), ok);
+  for (const bad of ["Detroit", "Mars/Olympus_Mons", "", "EST5EDT; drop", 42, undefined]) assert.ok(!isValidTimeZone(bad), String(bad));
+  const broken = structuredClone(seed);
+  (broken.household as { timezone: string }).timezone = "Detroit";
+  assert.ok(validateSeed(broken).some((i) => i.level === "error" && i.where === "household.timezone"));
+});
+
+test("archive one-day margin: a day waits until it has ended everywhere", () => {
+  // 8 PM in Detroit on 11/29 is 01:00 UTC on 11/30: UTC yesterday is 11/29, so 11/28 is the latest.
+  assert.equal(lastArchivableDay(new Date("2026-11-30T01:00:00Z")), "2026-11-28");
+  assert.throws(() => archiveDay(ledger, "2026-11-13", { by: "u", exportedAt: "x", today: "2026-11-14", now: "2026-11-14T15:00:00Z" }), /one-day margin/);
+  assert.doesNotThrow(() => archiveDay(ledger, "2026-11-12", { by: "u", exportedAt: "x", today: "2026-11-14", now: "2026-11-14T15:00:00Z" }));
+});
+
+test("antigens: codes fit the species, and combination names stay within one species", () => {
+  const D = seed.dictionaries as { antigens: Record<string, string>; antigenSpecies: Record<string, string[]>; vaccineAliases: Record<string, string[]> };
+  assert.deepEqual(D.vaccineAliases.FVRCP, ["FHV-1", "FCV", "FPV"]);
+  for (const a of ["DHPP", "DA2PP", "DAPP"]) assert.deepEqual(D.vaccineAliases[a], ["CDV", "CAV-2", "CPV-2", "CPI"]);
+  assert.deepEqual(D.vaccineAliases.DHP, ["CDV", "CAV-2", "CPV-2"], "DHP has no parainfluenza");
+  assert.deepEqual(D.antigenSpecies.RABIES, ["dog", "cat"]);
+  for (const r of Object.values(pet.records)) for (const a of r.antigens ?? []) assert.ok(D.antigenSpecies[a].includes("dog"), `${a} on Ivory`);
+  const wrong = structuredClone(seed);
+  const p = wrong[Object.keys(wrong).find((k) => k.startsWith("pets/") && !k.includes("/ledger"))!] as typeof pet;
+  p.records["rec-vac-da2pp-2026"].antigens!.push("FCV");
+  assert.ok(validateSeed(wrong).some((i) => i.level === "error" && i.message.includes("FCV") && i.message.includes("not a dog antigen")));
 });
 
 test("archiving one past day: entries leave the ledger, food left stays exact", () => {

@@ -1170,16 +1170,16 @@
   "dictionaries": {
     "antigens": {
       "CDV": "Canine distemper virus",
-      "CAV-2": "Canine adenovirus type 2 (covers hepatitis / CAV-1)",
+      "CAV-2": "Canine adenovirus type 2 (also protects against CAV-1, infectious canine hepatitis)",
       "CPV-2": "Canine parvovirus",
-      "CPI": "Canine parainfluenza",
+      "CPI": "Canine parainfluenza virus (CPiV)",
       "RABIES": "Rabies",
       "LEPTO-CAN": "Leptospira Canicola",
       "LEPTO-GRIP": "Leptospira Grippotyphosa",
       "LEPTO-ICT": "Leptospira Icterohaemorrhagiae",
       "LEPTO-POM": "Leptospira Pomona",
       "BORDETELLA": "Bordetella bronchiseptica",
-      "FVR": "Feline viral rhinotracheitis (FHV-1)",
+      "FHV-1": "Feline herpesvirus type 1 (feline viral rhinotracheitis)",
       "FCV": "Feline calicivirus",
       "FPV": "Feline panleukopenia",
       "FeLV": "Feline leukemia virus"
@@ -1215,7 +1215,7 @@
         "CPV-2"
       ],
       "FVRCP": [
-        "FVR",
+        "FHV-1",
         "FCV",
         "FPV"
       ],
@@ -1226,7 +1226,7 @@
         "LEPTO-POM"
       ]
     },
-    "vaccineAliasNote": "Unknown clinic text or SKUs go to an owner-review queue and are never guessed. Confirm DA2P-CPV includes parainfluenza against the clinic invoice.",
+    "vaccineAliasNote": "Letters in combination names: D = distemper (CDV), A2 or H = adenovirus type 2 (CAV-2; the H stands for the hepatitis it prevents), P = parainfluenza (CPI) and P/CPV = parvovirus (CPV-2); FVRCP = feline viral rhinotracheitis (FHV-1), calicivirus (FCV), panleukopenia (FPV). A combination name expands only within one species. Unknown clinic text or SKUs go to an owner-review queue and are never guessed. Confirm DA2P-CPV includes parainfluenza against the clinic invoice.",
     "allergenSynonyms": {
       "chicken": {
         "match": [
@@ -1333,7 +1333,52 @@
         "maxInclusive": true
       }
     },
-    "weightBandNote": "Bands copied from manufacturer labels with inclusive/exclusive edges. Weights in a gap (e.g. 8.05 lbs for Sentinel Spectrum), above the top band, or within 0.5 lb of a band edge show a 'confirm with your vet' prompt, never an automatic pick."
+    "weightBandNote": "Bands copied from manufacturer labels with inclusive/exclusive edges. Weights in a gap (e.g. 8.05 lbs for Sentinel Spectrum), above the top band, or within 0.5 lb of a band edge show a 'confirm with your vet' prompt, never an automatic pick.",
+    "antigenSpecies": {
+      "CDV": [
+        "dog"
+      ],
+      "CAV-2": [
+        "dog"
+      ],
+      "CPV-2": [
+        "dog"
+      ],
+      "CPI": [
+        "dog"
+      ],
+      "RABIES": [
+        "dog",
+        "cat"
+      ],
+      "LEPTO-CAN": [
+        "dog"
+      ],
+      "LEPTO-GRIP": [
+        "dog"
+      ],
+      "LEPTO-ICT": [
+        "dog"
+      ],
+      "LEPTO-POM": [
+        "dog"
+      ],
+      "BORDETELLA": [
+        "dog"
+      ],
+      "FHV-1": [
+        "cat"
+      ],
+      "FCV": [
+        "cat"
+      ],
+      "FPV": [
+        "cat"
+      ],
+      "FeLV": [
+        "cat"
+      ]
+    }
   },
   "removedFromV2": [
     "Liver, GI and Dental numeric 'score' fields (not validated instruments)",

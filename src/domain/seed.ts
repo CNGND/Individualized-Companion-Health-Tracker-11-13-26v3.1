@@ -4,6 +4,7 @@
 import type { AllergenSynonyms, LedgerMonth, Offer, Pet, Product, Seed, WeightBand } from "./types.ts";
 import { checkEvaluation } from "./scales.ts";
 import { flatEntries } from "./feeding.ts";
+import { isValidTimeZone } from "./dates.ts";
 
 export interface SeedParts {
   seed: Seed;
@@ -14,6 +15,7 @@ export interface SeedParts {
   bands: Record<string, WeightBand>;
   allergenSynonyms: Record<string, AllergenSynonyms>;
   vaccineAliases: Record<string, string[]>;
+  antigenSpecies: Record<string, Array<"dog" | "cat">>;
   antigens: Record<string, string>;
   timezone: string;
 }
@@ -33,6 +35,7 @@ export function splitSeed(seed: Seed): SeedParts {
     allergenSynonyms: dictionaries.allergenSynonyms as Record<string, AllergenSynonyms>,
     vaccineAliases: dictionaries.vaccineAliases as Record<string, string[]>,
     antigens: dictionaries.antigens as Record<string, string>,
+    antigenSpecies: dictionaries.antigenSpecies as Record<string, Array<"dog" | "cat">>,
     timezone: seed.household.timezone
   };
 }
@@ -115,6 +118,28 @@ export function validateSeed(seed: Seed): Issue[] {
   for (const [id, e] of Object.entries(entries)) {
     if (e.bagRef && !pet.inventory.bags[e.bagRef]) err(`ledger.${id}`, `bagRef ${e.bagRef} not found`);
   }
+  // Household time zone: a real name, so "today" is the household's local day.
+  const tz = (seed.household as { timezone?: unknown }).timezone;
+  if (!isValidTimeZone(tz)) err("household.timezone", `not a real time zone name: ${String(tz)}`);
+
+  // Antigens: every code is in the dictionary and fits the pet's species; combination
+  // names expand only to antigens of one species (rabies is shared by dogs and cats).
+  const dict = seed.dictionaries as { antigens: Record<string, string>; antigenSpecies?: Record<string, string[]>; vaccineAliases: Record<string, string[]> };
+  const sp = dict.antigenSpecies ?? {};
+  for (const code of Object.keys(dict.antigens)) if (!sp[code]?.length) err(`dictionaries.antigenSpecies`, `${code} has no species`);
+  for (const [alias, codes] of Object.entries(dict.vaccineAliases)) {
+    for (const c of codes) if (!(c in dict.antigens)) err(`dictionaries.vaccineAliases.${alias}`, `unknown antigen ${c}`);
+    const species = ["dog", "cat"].filter((s) => codes.every((c) => sp[c]?.includes(s)));
+    if (species.length === 0) err(`dictionaries.vaccineAliases.${alias}`, "mixes dog-only and cat-only antigens");
+  }
+  const petSpecies = pet.demographics.species;
+  for (const [id, r] of Object.entries(pet.records)) {
+    for (const a of r.antigens ?? []) {
+      if (!(a in dict.antigens)) err(`records.${id}`, `unknown antigen ${a}`);
+      else if (!sp[a]?.includes(petSpecies)) err(`records.${id}`, `${a} (${dict.antigens[a]}) is not a ${petSpecies} antigen`);
+    }
+  }
+
   if (JSON.stringify(pet).includes("FedToday")) err("pet", "fed-today booleans must not be stored");
 
   // Food.
