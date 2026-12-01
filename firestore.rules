@@ -12,6 +12,21 @@ rules_version = '2';
 //  6. Size limits on every write, set per plan tier in LIMITS(); per-user daily write limit.
 //  7. Demo data can never be written.
 //  8. Anything not explicitly allowed is denied.
+//
+// The 11 allowed places (everything else is refused, rule 8):
+//   Personal       1. users/{uid}                          your profile (+ notification settings)
+//                  2. users/{uid}/usage/{day}              your daily write counter (rule 6)
+//   Household      3. households/{hh}                      members, roles, time zone
+//                  4. households/{hh}/invites/{code}       single-use invites (rule 1)
+//                  5. households/{hh}/retention/{uid}      keep/archive decision for a former member
+//   Pet            6. pets/{petId}                         the pet's record (rule 3)
+//                  7. pets/{petId}/ledger/{month}          meal log, grouped by day (rule 2)
+//   Vet sharing    8. shares/{token}                       expiring vet links (rules 4, 5)
+//   Shared, read-only (written only by GitHub Actions jobs)
+//                  9. catalog/...                          products and prices
+//                 10. recalls/{id}                         FDA recall records
+//                 11. dictionaries/{id}                    antigens, weight bands, allergen synonyms
+// Each place also has a strict list of the fields it may hold.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -50,8 +65,14 @@ service cloud.firestore {
       return string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day());
     }
     function pad2(n) { return n < 10 ? '0' + string(n) : string(n); }
-    function todayUtc() {
-      return string(request.time.year()) + '-' + pad2(request.time.month()) + '-' + pad2(request.time.day());
+    function utcDate(t) { return string(t.year()) + '-' + pad2(t.month()) + '-' + pad2(t.day()); }
+    // One-day margin: a day can be archived only once it has ended in every time zone on Earth.
+    // Rules can't convert time zones, so "past" is measured against UTC yesterday.
+    function archivableBefore() { return utcDate(request.time - duration.value(1, 'd')); }
+    // A real time zone name (IANA style, e.g. America/Detroit) or UTC. The app checks it fully.
+    function validTimeZone(tz) {
+      return tz is string && tz.size() <= 40
+        && tz.matches('^(UTC|[A-Z][A-Za-z_]+(/[A-Za-z0-9_+-]+){1,2})$');
     }
     function usagePath() { return /databases/$(database)/documents/users/$(uid())/usage/$(dayKey()); }
     function countBefore() { return exists(usagePath()) ? get(usagePath()).data.count : 0; }
@@ -105,7 +126,8 @@ service cloud.firestore {
           && d.ownerIds.size() >= 1
           && d.memberIds.hasAll(d.ownerIds)
           && d.roles.keys().hasOnly(d.memberIds)
-          && d.get('name', '').size() <= LIMITS().maxName;
+          && d.get('name', '').size() <= LIMITS().maxName
+          && validTimeZone(d.get('timezone', null));
       }
       function unchanged(fields) {
         return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
@@ -192,7 +214,9 @@ service cloud.firestore {
     // ---------- Pets ----------
     match /pets/{petId} {
       function validPet(d) {
-        return d.householdId is string
+        return d.keys().hasOnly(['petId', 'householdId', 'demographics', 'clinics', 'records', 'evaluations',
+                                 'weights', 'feedingPlan', 'inventory', 'allergenProfile', 'retailerPrefs'])
+          && d.householdId is string
           && notDemo(d)
           && d.get('records', {}).size() <= LIMITS().recordsPerPet
           && d.get('evaluations', {}).size() <= LIMITS().evaluationsPerPet
@@ -295,7 +319,7 @@ service cloud.firestore {
             && a.ozByBag is map
             && a.entryCount == resource.data.days[day].size()
             && request.resource.data.entryCount == resource.data.entryCount - a.entryCount
-            && day < todayUtc();
+            && day < archivableBefore();
         }
 
         allow delete: if isOwner(petHh()) && resource.data.days.size() == 0;

@@ -2,7 +2,7 @@
 // morningFedToday / eveningFedToday booleans). See docs/PLAN.md section 3.1.
 
 import type { ArchivedDay, FeedingPlan, LedgerEntry, LedgerMonth } from "./types.ts";
-import { monthKey, round } from "./dates.ts";
+import { monthKey, round, lastArchivableDay } from "./dates.ts";
 
 /** Every live entry in a month, as one flat map (days are only a grouping). */
 export function flatEntries(month: LedgerMonth): Record<string, LedgerEntry> {
@@ -112,9 +112,11 @@ export function appendVoid(
 export function archiveDay(
   month: LedgerMonth,
   day: string,
-  meta: { by: string; exportedAt: string; today: string }
+  meta: { by: string; exportedAt: string; today: string; now?: string }
 ): { month: LedgerMonth; exported: { day: string; entries: Record<string, LedgerEntry> } } {
   if (day >= meta.today) throw new Error("Only past days can be archived");
+  if (meta.now && day > lastArchivableDay(new Date(meta.now)))
+    throw new Error(`${day} can't be archived until it has ended in every time zone (one-day margin)`);
   const entries = month.days[day];
   if (!entries) throw new Error(`No entries on ${day}`);
   const ozByBag: Record<string, number> = {};

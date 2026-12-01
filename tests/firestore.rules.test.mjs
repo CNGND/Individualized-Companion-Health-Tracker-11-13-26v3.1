@@ -160,6 +160,17 @@ test("today can't be archived", async () => {
     new FieldPath("archivedDays", today), { exportedAt: "x", exportedBy: "alice", entryCount: 1, ozByBag: {} },
     "entryCount", 0, "lastArchivedDay", today));
 });
+test("one-day margin: UTC yesterday can't be archived yet", async () => {
+  const y = new Date(Date.now() - 864e5);
+  const day = `${y.getUTCFullYear()}-${String(y.getUTCMonth() + 1).padStart(2, "0")}-${String(y.getUTCDate()).padStart(2, "0")}`;
+  const month = day.slice(0, 7);
+  await env.withSecurityRulesDisabled((ctx) =>
+    setDoc(doc(ctx.firestore(), `pets/petA/ledger/${month}`), ledgerDoc(month, { [day]: { [`petA_${day}_breakfast`]: entry("alice", day, "breakfast") } })));
+  await assertFails(updateDoc(doc(as("alice"), `pets/petA/ledger/${month}`),
+    new FieldPath("days", day), deleteField(),
+    new FieldPath("archivedDays", day), { exportedAt: "x", exportedBy: "alice", entryCount: 1, ozByBag: {} },
+    "entryCount", 0, "lastArchivedDay", day));
+});
 test("an archived day takes no new entries", async () => {
   await env.withSecurityRulesDisabled((ctx) =>
     setDoc(doc(ctx.firestore(), `pets/petA/ledger/${MONTH}`), {
@@ -189,6 +200,40 @@ test("notification choices must be valid values", async () => {
   await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, digestHour: 25 } }));
   await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, frequency: "every5min" } }));
   await assertFails(setDoc(doc(as("bob"), "users/bob"), { notificationPrefs: { ...PREFS, phone: "000" } }));
+});
+// ---------- Strict field lists and real time zones ----------
+test("a pet can't carry a field outside its list", async () => {
+  const db = as("alice");
+  const b = writeBatch(db);
+  b.update(doc(db, "pets/petA"), { ownerPhone: "000-000-0000" });
+  b.update(doc(db, `users/alice/usage/${dayKey()}`), { count: 6 });
+  await assertFails(b.commit());
+  const ok = writeBatch(db);
+  ok.update(doc(db, "pets/petA"), { "demographics.callName": "Test pet 2" });
+  ok.update(doc(db, `users/alice/usage/${dayKey()}`), { count: 6 });
+  await assertSucceeds(ok.commit());
+});
+test("a household needs a real time zone name", async () => {
+  const hh = (tz) => ({ name: "New home", timezone: tz, memberIds: ["dave"], ownerIds: ["dave"], roles: { dave: "owner" } });
+  await assertFails(setDoc(doc(as("dave"), "households/hhC"), hh("Detroit")));
+  await assertFails(setDoc(doc(as("dave"), "households/hhD"), hh("not a zone; drop table")));
+  const { timezone, ...noZone } = hh("x");
+  await assertFails(setDoc(doc(as("dave"), "households/hhE"), noZone));
+  await assertSucceeds(setDoc(doc(as("dave"), "households/hhF"), hh("America/Detroit")));
+});
+
+// ---------- Rule 8 under real data: unlisted places inside listed ones ----------
+test("an unlisted folder under a pet is denied", async () => {
+  await assertFails(getDoc(doc(as("alice"), "pets/petA/photos/p1")));
+  await assertFails(setDoc(doc(as("alice"), "pets/petA/photos/p1"), { note: "x" }));
+});
+test("an unlisted folder under a household is denied", async () => {
+  await assertFails(getDoc(doc(as("alice"), "households/hhA/notes/n1")));
+  await assertFails(setDoc(doc(as("alice"), "households/hhA/notes/n1"), { note: "x" }));
+});
+test("an unlisted folder under your own profile is denied", async () => {
+  await assertFails(getDoc(doc(as("alice"), "users/alice/secrets/s1")));
+  await assertFails(setDoc(doc(as("alice"), "users/alice/secrets/s1"), { note: "x" }));
 });
 
 // ---------- Rule 3: pets can't change household ----------
