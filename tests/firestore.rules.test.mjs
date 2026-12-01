@@ -189,13 +189,14 @@ test("a month doc can be deleted only once every day is archived", async () => {
 
 // ---------- Strict field lists and real time zones ----------
 test("a pet can't carry a field outside its list", async () => {
-  const b = writeBatch(as("alice"));
-  b.update(doc(as("alice"), "pets/petA"), { ownerPhone: "000-000-0000" });
-  b.update(doc(as("alice"), `users/alice/usage/${dayKey()}`), { count: 6 });
+  const db = as("alice");
+  const b = writeBatch(db);
+  b.update(doc(db, "pets/petA"), { ownerPhone: "000-000-0000" });
+  b.update(doc(db, `users/alice/usage/${dayKey()}`), { count: 6 });
   await assertFails(b.commit());
-  const ok = writeBatch(as("alice"));
-  ok.update(doc(as("alice"), "pets/petA"), { "demographics.callName": "Test pet 2" });
-  ok.update(doc(as("alice"), `users/alice/usage/${dayKey()}`), { count: 6 });
+  const ok = writeBatch(db);
+  ok.update(doc(db, "pets/petA"), { "demographics.callName": "Test pet 2" });
+  ok.update(doc(db, `users/alice/usage/${dayKey()}`), { count: 6 });
   await assertSucceeds(ok.commit());
 });
 test("a household needs a real time zone name", async () => {
