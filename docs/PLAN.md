@@ -1,11 +1,10 @@
 # Pet Health & Wellbeing Tracker — Implementation Plan v3.3
 
-> **v3.3 changes (11/16/26):** the feeding log is grouped by day, so one past day can be archived; a lockfile pins package versions; liver, GI and dental checklists are removed; the CBPI overall quality-of-life question is optional; per-person notification settings are in review (PR #2); meals are logged through 11/16 dinner. Seed schema 3.3.0.
+> v3.2 changes (11/16/26): the feeding log is grouped by day, so one past day can be archived; a lockfile pins package versions; liver, GI and dental checklists are removed; the CBPI overall quality-of-life question is optional; per-person notification settings are in review (PR #2); meals are logged through 11/16 dinner
 >
-> **v3.1 changes:** calm palette (seafoam, sage, amber, lilac), Bodoni Moda + Jost, meal split 0.5 / 0.5 cup, Sentinel Spectrum + Bravecto placeholders in place of NexGard PLUS, a $0 hosting stack (Firebase Spark + GitHub Actions), and the GitHub/Copilot toolchain.
+> v3.1 changes: calm  UI palette (seafoam, sage, amber, lilac), Bodoni Moda + Jost fonts, meal split 0.5 / 0.5 cup, Sentinel Spectrum (heartworm parasite preventative maintenance) + Bravecto (flea and tick parasite preventative maintenance) placeholders, a hosting stack of (Firebase Spark + GitHub Actions), and the GitHub/Copilot toolchain
 
-A template-ready, multi-pet (dogs and cats) health companion for an average household. Ivory, a Miniature American Eskimo, is the demo patient. The build contains **no real personal data**: every owner, clinic and microchip identifier is a placeholder, and companion file `seed_template_v3.json` holds the de-identified seed.
-
+A template-ready, multi-pet (dogs and cats) health companion for an average household. Ivory, a Miniature American Eskimo, is the demo patient. The build contains no real personal data : every owner, clinic and microchip identifier is a placeholder.
 What changed from v2: the app moves from a single-pet `localStorage` dashboard to a synced, offline-first PWA. It gets an append-only ledger, data derived from events instead of stored counters, product-level clinical records, and honest price and recall pipelines.
 
 ---
@@ -15,24 +14,24 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | # | Decision | Replaces in v2 |
 |---|---|---|
 | D1 | **Web-first PWA**, installable, offline-first. No native builds, no Playwright, no scraping. | Desktop-first 1440px dashboard |
-| D2 | **Firebase Spark plan ($0, no card)**: Firestore with offline persistence, Auth, Hosting, FCM. **Scheduled jobs run in GitHub Actions**, not Cloud Functions (see §2.3). | `localStorage` only |
-| D2b | **Toolchain**: GitHub repo + Codespaces (cloud dev box) + Copilot as the coding assistant. Claude Whiteboard for architecture. | — |
-| D3 | **Dogs and cats from day one.** Species decides the vaccine dictionary, scales and weight bands. | Dog-only, Ivory-hardcoded |
-| D4 | **Template, no PII in the build.** Seed data is flagged `isDemoSeed: true` and never syncs as real data. | Hardcoded clinic records |
-| D5 | **Breed is free text** (`breedText`). No AKC or TICA list. | AKC/TICA picklists |
-| D6 | **Sex status**: intact male, intact female, neutered male, spayed female, unknown | Spayed/neutered only |
-| D7 | **`expirationDate` = when the efficacy of that dose ends** (vaccine immunity window, med coverage window, supplement daily dose). The package's own expiry is a separate field, `lotExpirationDate`. | Field meant three things |
+| D2 | **Firebase Spark plan: Firestore with offline persistence, Auth, Hosting, FCM. Scheduled jobs run in GitHub Actions, not Cloud Functions. | `localStorage` only |
+| D2b | Toolchain: GitHub repo + Codespaces + Copilot as the coding assistant. Claude Whiteboard for architecture.
+| D3 | App meant for dogs and cats from day one. Species decides the vaccine dictionary, scales and weight bands.
+| D4 | Template, no PII in the build. Seed data is flagged `isDemoSeed: true` and never syncs as real data. | Hardcoded clinic records |
+| D5 | Breed is free text (`breedText`). | AKC/TICA picklists |
+| D6 | Sex status: intact male, intact female, neutered male, spayed female, unknown
+| D7 | `expirationDate` = when the efficacy of that dose ends (vaccine immunity window, med coverage window, supplement daily dose). The package's own expiry is a separate field, `lotExpirationDate`. | Field meant three things |
 | D8 | **Record status is calculated** (`current` / `due_soon` / `overdue`) from `expirationDate` vs. today. It is never stored. | Stored `status` |
-| D9 | **Removed from the build**: numeric Liver/GI/Dental scores and (11/16) the Liver/GI/Dental checklists, since most owners don't track them, all v2 recall entries and FDA references, Amazon ASIN and unverified URLs, "Eskimo copper sensitivity" alert (no established breed link) | — |
-| D10 | **Q1 2026 weight** = 22.0 lbs on both 3/10 and 3/20 | 21.9 / 22.0 mismatch |
-| D11 | **Weights are one series.** Evaluations point to a weight entry (`weightRef`) and do not copy it. | Weights stored twice |
-| D12 | **Allergens live on one pet-level `allergenProfile`** | `chickenAvoided` on every evaluation |
-| D13 | **No v2 converter.** v2 data was moved into the v3.1 seed by hand (11/12–11/13). | Planned v2 → v3 importer |
-| D14 | **Timeline follows the coding order** (steps A–M), with commit IDs as evidence | Phase/week plan |
-| D15 | **Archive by day, not by month.** Ledger entries grouped by day; archived days keep per-bag ounces. | Whole-month archive |
-| D16 | **Lockfile** (`package-lock.json`) generated on GitHub, so installs are repeatable | Versions could drift |
-| D18 | **Archive margin of one day, checked in UTC** | Archive by household time zone (rules can't convert zones) |
-| D19 | **Antigens carry their species**; combination names expand within one species; FVR renamed FHV-1 | One shared antigen list |
+| D9 | Removed from the build: numeric Liver/GI/Dental scores and (11/16) the Liver/GI/Dental checklists, since most owners don't track them, all v2 recall entries and FDA references, Amazon ASIN and unverified URLs, "Eskimo copper sensitivity" alert (no established breed link) | — |
+| D10 | Q1 2026 weight = 22.0 lbs on both 3/10 and 3/20 | 21.9 / 22.0 mismatch |
+| D11 | Weights are one series. Evaluations point to a weight entry (`weightRef`) and do not copy it. | Weights stored twice |
+| D12 | Allergens live on one pet-level `allergenProfile`** | `chickenAvoided` on every evaluation |
+| D13 | No v2 converter. v2 data was moved into the v3.1 seed by hand (11/12–11/13). | Planned v2 → v3 importer |
+| D14 | Timeline follows the coding order (steps A–M), with commit IDs as evidence | Phase/week plan |
+| D15 | Archive by day, not by month. Ledger entries grouped by day; archived days keep per-bag ounces. | Whole-month archive |
+| D16 | Lockfile (`package-lock.json`) generated on GitHub, so installs are repeatable | Versions could drift |
+| D18 | Archive margin of one day, checked in UTC | Archive by household time zone (rules can't convert zones) |
+| D19 | Antigens carry their species; combination names expand within one species; FVR renamed FHV-1 | One shared antigen list |
 
 ---
 
@@ -87,9 +86,9 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 3. Events are immutable. A correction is a new `feeding.voided` or `record.amended` event that points to the original.
 4. Nothing derived is stored: no remaining-oz counter, no fed-today boolean, no record status.
 5. The reconciler runs server-side on ledger writes, because Firestore transactions fail while offline.
-6. Every record carries `provenance` (seed, owner, clinic import) and `confirmedByOwner`.
+6. Every record carries  (seed, owner, clinic import) and `confirmedByOwner`.
 
-### 2.3 Where each job runs ($0 stack)
+### 2.3 Where each job runs
 
 Every number the app displays is calculated on the client from the root doc plus the ledger. So `reconcileInventoryHistory` is a **client-side selector**, not a server trigger, and the only jobs that need a server are the scheduled ones:
 
@@ -168,7 +167,7 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 
 ### 4.1 Record shape (all categories)
 
-`category · clinicOriginalText · antigens[] (vaccines) · productName · manufacturer · lotNumber · lotExpirationDate · dateGiven · expirationDate · dose · route · clinicRef · provenance · notes`
+`category · clinicOriginalText · antigens[] (vaccines) · productName · manufacturer · lotNumber · lotExpirationDate · dateGiven · expirationDate · dose · route · clinicRef  · notes`
 
 ### 4.2 Vaccine normalization
 
@@ -440,7 +439,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 12. **Demo seed isolation.** `isDemoSeed: true` data needs a visible "demo" banner and a one-tap "clear demo / start my pet" so placeholders never mix with real records.
 13. **Placeholder parasite dates are demo data, not Ivory's real history.** Demo mode must not raise overdue alerts from seed records. Alerts start only once real doses are logged.
 14. **Merges across households** (co-owners at two addresses). Out of scope for v1: one pet belongs to one household, and other households get invites.
-15. **Accessibility of the palette** (§11). These rules are hard constraints in the design tokens, not guidelines.
+15. **Accessibility of the palette** . These rules are hard constraints in the design tokens, not guidelines.
 
 ---
 
