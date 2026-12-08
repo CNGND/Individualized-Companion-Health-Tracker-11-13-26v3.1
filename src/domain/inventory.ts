@@ -40,7 +40,11 @@ export interface ReorderPoint {
 }
 
 export interface InventorySummary {
+  /** Ounces left across every bag that isn't finished (different foods added as they are). */
   remainingOz: number;
+  /** Cups left across those bags, each bag converted with its own food's density. */
+  remainingCups: number;
+  /** Daily ration in ounces of the active bag's food. */
   dailyOz: number;
   daysOnHand: number;
   runOutDate: string;
@@ -48,16 +52,33 @@ export interface InventorySummary {
 }
 
 /**
+ * The bag new meals are logged from: the most recently opened bag that is still open.
+ * While an old bag is mixed in during a food change, both stay open; the old one is
+ * marked finished when it runs out.
+ */
+export function activeBag(bags: Record<string, Bag>): [string, Bag] | null {
+  const open = Object.entries(bags).filter(([, b]) => b.status === "open");
+  if (open.length === 0) return null;
+  return open.reduce((a, b) => ((b[1].openedDate ?? "") >= (a[1].openedDate ?? "") ? b : a));
+}
+
+/**
  * asOf is today (household local date). pendingTodayOz is the food for today's
  * meals that aren't logged yet: it is set aside first, so the run-out date is the
  * same before breakfast, between meals and after dinner. Days are then counted
  * forward from the end of asOf.
+ *
+ * Food is counted in cups, because the plan is written in cups. Each bag's ounces
+ * become cups with its own food's density (densityByProduct); a bag without one
+ * uses densityOzPerCup, the active food's density. With one food this is the same
+ * as dividing ounces by the daily ounces.
  */
 export function inventorySummary(params: {
   bags: Record<string, Bag>;
   entries: Record<string, LedgerEntry>;
   plan: FeedingPlan;
   densityOzPerCup: number;
+  densityByProduct?: Record<string, number | null>;
   safetyBufferDays: number;
   retailers: Record<string, { leadTimeDays: number }>;
   asOf: string;
@@ -65,26 +86,32 @@ export function inventorySummary(params: {
   archivedDays?: Record<string, ArchivedDay>;
 }): InventorySummary {
   const { bags, entries, plan, densityOzPerCup, safetyBufferDays, retailers, asOf } = params;
-  const pendingTodayOz = params.pendingTodayOz ?? 0;
-  const remainingOz = Object.entries(bags)
+  const densityOf = (b: Bag) => params.densityByProduct?.[b.productRef] || densityOzPerCup;
+  const left = Object.entries(bags)
     .filter(([, b]) => b.status !== "finished")
-    .reduce((sum, [id, b]) => sum + bagRemainingOz(id, b, entries, params.archivedDays), 0);
+    .map(([id, b]) => ({ oz: bagRemainingOz(id, b, entries, params.archivedDays), density: densityOf(b) }));
+  const remainingOz = left.reduce((sum, x) => sum + x.oz, 0);
+  const remainingCups = left.reduce((sum, x) => sum + (x.density > 0 ? x.oz / x.density : 0), 0);
+  const dailyCups = Object.values(plan.slots).reduce((sum, s) => sum + s.cups, 0);
   const dailyOz = dailyRationOz(plan, densityOzPerCup);
-  const daysOnHand = dailyOz > 0 ? remainingOz / dailyOz : Infinity;
-  const fullDaysAfterToday = dailyOz > 0 ? (remainingOz - pendingTodayOz) / dailyOz : Infinity;
+  const pendingCups = densityOzPerCup > 0 ? (params.pendingTodayOz ?? 0) / densityOzPerCup : 0;
+  const ok = dailyCups > 0 && densityOzPerCup > 0;
+  const daysOnHand = ok ? remainingCups / dailyCups : Infinity;
+  const fullDaysAfterToday = ok ? (remainingCups - pendingCups) / dailyCups : Infinity;
   const reorder = Object.entries(retailers).map(([retailer, r]) => {
-    const reorderPointOz = (r.leadTimeDays + safetyBufferDays) * dailyOz;
-    const daysUntil = (remainingOz - pendingTodayOz - reorderPointOz) / dailyOz;
+    const reorderPointCups = (r.leadTimeDays + safetyBufferDays) * dailyCups;
+    const daysUntil = ok ? (remainingCups - pendingCups - reorderPointCups) / dailyCups : Infinity;
     return {
       retailer,
       leadTimeDays: r.leadTimeDays,
-      reorderPointOz: round(reorderPointOz),
+      reorderPointOz: round(reorderPointCups * densityOzPerCup),
       reorderByDate: addDays(asOf, Math.max(0, Math.floor(daysUntil))),
       alreadyBelow: daysUntil <= 0
     };
   });
   return {
     remainingOz: round(remainingOz),
+    remainingCups: round(remainingCups),
     dailyOz: round(dailyOz, 4),
     daysOnHand: round(daysOnHand),
     runOutDate: addDays(asOf, Math.max(0, Math.floor(fullDaysAfterToday))),

@@ -100,6 +100,10 @@ export interface FeedingPlan {
   dailyRationCups: number;
   slots: Record<string, FeedingSlot>;
   note?: string;
+  /** First local day this plan applies to. */
+  effectiveFrom?: string;
+  /** The plan it replaced, kept so past days can be checked against the amounts fed then. */
+  previous?: { effectiveFrom: string; until: string; dailyRationCups: number; slots: Record<string, FeedingSlot>; note?: string };
 }
 
 export interface Bag {
@@ -109,6 +113,7 @@ export interface Bag {
   lotNumber: string;
   bestByDate: string;
   status: "open" | "unopened" | "finished";
+  notes?: string;
 }
 
 export interface LedgerEntry {

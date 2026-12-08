@@ -1,8 +1,8 @@
 # Pet Health Tracker
 
-An offline-first PWA for tracking a pet's feeding, food stock, parasite prevention, vaccines, quarterly health scales and food safety. This is a **template build**: all data is de-identified demo data (`data/seed_template_v3.json`). The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
+An offline-first PWA centralized for monitoring of a pet's feeding, food inventory, parasite preventative maintenance, vaccine record maintenance, quarterly health scales (for senior pet maintenance) and pet food safety. This is a **template build**: all data is de-identified demo data (`data/seed_template_v3.json`). The full plan is in [`docs/PLAN.md`](docs/PLAN.md).
 
-**Core rule: log events once, calculate everything else.** Nothing derived (food remaining, "fed today", record status) is ever stored, so devices can't overwrite each other.
+**Core rule: User logs an event, while the app tracks and calculates everything else. Since devices will eventually cross-sync, nothing should be able to overwrite each other.
 
 ```mermaid
 flowchart LR
@@ -31,7 +31,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `src/domain/` | All the logic, with no UI and no dependencies. Every number the app shows comes from here. |
-| `src/domain/domain.test.ts` | 22 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto band edge, and so on). |
+| `src/domain/domain.test.ts` | 37 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto (flea and tick parasite prevention) band edge, and so on). |
 | `src/store/usePetStore.ts` | Zustand store. Screens subscribe to it directly, so nothing is passed through props. |
 | `src/components/` | Dashboard cards and the Quick Care modal. |
 | `src/styles/tokens.css` | Calm palette and fonts (Bodoni Moda, Jost, Montserrat). |
@@ -48,9 +48,8 @@ flowchart LR
 2. The Codespace runs `npm install` for you. Then:
 
 ```bash
-npm test               # 46 logic tests
-npm run validate-seed  # Phase 0 report: 0 errors, 4 placeholder warnings
-npm run validate-seed  # Phase 0 report: 0 errors, 4 placeholder warnings
+npm test               # 47 logic tests
+npm run validate-seed  # Phase 0 report: 0 errors, 5 placeholder warnings
 npm run dev            # opens the app in a preview tab
 ```
 
