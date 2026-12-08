@@ -177,7 +177,7 @@ The alert recommends **the cheapest offer that can still arrive before run-out**
 ### 4.2 Vaccine normalization
 
 - Clinic text (DA2PP, DHPP, DAPP, DA2P-CPV, a custom SKU) maps to a set of antigens (`CDV, CAV-2, CPV-2, CPiV`). **The original clinic text is always kept** next to the mapped version.
-- **Antigen list checked against the WSAVA 2016 vaccination guidelines** (Day et al., *J Small Anim Pract* 57, Tables 1 and 3). Each antigen carries its species and WSAVA category: dogs core = CDV, CAV-2 (also protects against CAV-1), CPV-2; cats core = FPV, FHV-1, FCV; rabies core where required by law or endemic; parainfluenza (CPiV), Bordetella, Borrelia, Leptospira serogroups, canine influenza H3N8, FeLV, FIV and Chlamydia felis non-core; CCV, FIP and (where CAV-2 MLV exists) CAV-1 not recommended. Labels are information only; the vet's plan and local law decide.
+- **Antigen names checked against the WSAVA 2016 vaccination guidelines** (Day et al., *J Small Anim Pract* 57, Tables 1 and 3). Each antigen carries its species (rabies and Bordetella fit dogs and cats). **The app doesn't label antigens core or non-core (removed 12/8):** the vet's plan and local law decide which vaccines a pet gets, and the vaccines screen lists only antigens the pet has records for. The source is kept in `dictionaries.antigenSource`.
 - "Is distemper current?" = is any record containing `CDV` past its `expirationDate`?
 - Unknown text goes to an owner-review queue and is never guessed.
 - Cat dictionary: FVRCP → FVR, FCV, FPV; FeLV; rabies.
@@ -410,7 +410,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
 | **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (5 since 12/8: the new food's ingredient list isn't entered yet) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (38 of 38 now, including archiving with a one-day margin, the logged meals, the 12/8 food change, time zones, WSAVA-checked antigens and species-specific pain questionnaires) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (37 of 37 now, including archiving with a one-day margin, the logged meals, the 12/8 food change, time zones, WSAVA-checked antigens and species-specific pain questionnaires) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |

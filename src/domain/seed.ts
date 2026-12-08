@@ -19,7 +19,6 @@ export interface SeedParts {
   allergenSynonyms: Record<string, AllergenSynonyms>;
   vaccineAliases: Record<string, string[]>;
   antigenSpecies: Record<string, Array<"dog" | "cat">>;
-  antigenGuidance: Record<string, Partial<Record<"dog" | "cat", string>>>;
   antigens: Record<string, string>;
   timezone: string;
 }
@@ -42,7 +41,6 @@ export function splitSeed(seed: Seed): SeedParts {
     vaccineAliases: dictionaries.vaccineAliases as Record<string, string[]>,
     antigens: dictionaries.antigens as Record<string, string>,
     antigenSpecies: dictionaries.antigenSpecies as Record<string, Array<"dog" | "cat">>,
-    antigenGuidance: dictionaries.antigenGuidance as Record<string, Partial<Record<"dog" | "cat", string>>>,
     timezone: seed.household.timezone
   };
 }

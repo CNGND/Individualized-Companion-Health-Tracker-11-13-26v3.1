@@ -1650,81 +1650,11 @@
         "cat"
       ]
     },
-    "antigenGuidance": {
-      "CDV": {
-        "dog": "core"
-      },
-      "CAV-2": {
-        "dog": "core"
-      },
-      "CAV-1": {
-        "dog": "not recommended where CAV-2 MLV is available"
-      },
-      "CPV-2": {
-        "dog": "core"
-      },
-      "CPiV": {
-        "dog": "non-core"
-      },
-      "RABIES": {
-        "dog": "core where required by law or endemic",
-        "cat": "core where endemic"
-      },
-      "LEPTO-CAN": {
-        "dog": "non-core"
-      },
-      "LEPTO-ICT": {
-        "dog": "non-core"
-      },
-      "LEPTO-GRIP": {
-        "dog": "non-core"
-      },
-      "LEPTO-POM": {
-        "dog": "non-core"
-      },
-      "LEPTO-AUS": {
-        "dog": "non-core"
-      },
-      "BORDETELLA": {
-        "dog": "non-core",
-        "cat": "non-core"
-      },
-      "BORRELIA": {
-        "dog": "non-core"
-      },
-      "CIV-H3N8": {
-        "dog": "non-core"
-      },
-      "CCV": {
-        "dog": "not recommended"
-      },
-      "FPV": {
-        "cat": "core"
-      },
-      "FHV-1": {
-        "cat": "core"
-      },
-      "FCV": {
-        "cat": "core"
-      },
-      "FeLV": {
-        "cat": "non-core"
-      },
-      "FIV": {
-        "cat": "non-core"
-      },
-      "CHLAMYDIA": {
-        "cat": "non-core"
-      },
-      "FIP": {
-        "cat": "not recommended"
-      }
-    },
-    "antigenGuidanceSource": {
+    "antigenSource": {
       "title": "WSAVA Guidelines for the Vaccination of Dogs and Cats (Day, Horzinek, Schultz, Squires)",
       "journal": "Journal of Small Animal Practice 57, January 2016",
       "tables": "Table 1 (dogs), Table 3 (cats)",
-      "note": "Your clinic or local law may differ: rabies is a legal requirement in many places, and the AAHA/AAFP 2020 feline guidelines treat FeLV as core for cats under 1 year. The app shows these labels; it never changes a vet's plan."
+      "note": "Antigen names and species were checked against these tables. The app doesn't label antigens core or non-core: the vet's plan and local law decide which vaccines a pet gets, and the vaccines screen lists only antigens the pet has records for."
     }
   },
   "removedFromV2": [
