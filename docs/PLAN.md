@@ -29,6 +29,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D13 | No v2 converter. v2 data was moved into the v3.1 seed by hand (11/12–11/13). | Planned v2 → v3 importer |
 | D14 | Timeline follows the coding order (steps A–M), with commit IDs as evidence | Phase/week plan |
 | D15 | Archive by day, not by month. Ledger entries grouped by day; archived days keep per-bag ounces. | Whole-month archive |
+| D17 | Notifications are customizable per person (types, lead time, as-found / daily / weekly, master off) | One fixed schedule for everyone |
 | D16 | Lockfile (`package-lock.json`) generated on GitHub, so installs are repeatable | Versions could drift |
 | D18 | Archive margin of one day, checked in UTC | Archive by household time zone (rules can't convert zones) |
 | D19 | Antigens carry their species; combination names expand within one species; FVR renamed FHV-1 | One shared antigen list |
@@ -100,7 +101,7 @@ Every number the app displays is calculated on the client from the root doc plus
 | `recallPoller` | GitHub Actions cron | Every 3h | Writes to Firestore with a service-account key stored as a repo secret |
 | `openFDAConfirm` + `lotRematch` | GitHub Actions cron | Weekly + after poller changes | — |
 | `priceJob` | GitHub Actions cron | Daily | Manual entry works without it |
-| Reminder push (FCM send) | GitHub Actions cron | Hourly | Delivery is approximate (Actions cron can run late) |
+| Reminder push (FCM send) | GitHub Actions cron | Hourly | Delivery is approximate (Actions cron can run late). **Follows each person's notification settings** (§10.1). |
 | Share-link expiry | Firestore security rules | — | Rule: `request.time < resource.data.expiresAt` |
 | Vet PDF | Client (pdf-lib) | On demand | — |
 | Clinic PDF extraction | Deferred to phase 6 | — | Needs an AI API key; decide then |
@@ -370,6 +371,14 @@ No real accounts or data are involved. The same command works in a Codespace: `n
 
 ## 10. Notifications and calendar
 
+- **Notification settings (footer → Notifications), per person, stored in `users/{uid}.notificationPrefs`:**
+  - Master switch: off means nothing is sent at all.
+  - Each alert type on/off: due dates, reorder reminders, food recalls.
+  - Due dates start alerting on the due date, or 1, 3, 7 or 14 days before (default 7).
+  - How often: as soon as found (next hourly check), a daily summary at a chosen hour, or a weekly summary on a chosen day (default daily, 8 AM).
+  - "Send matching recalls right away" (default on) lets recalls skip the summary wait.
+  - An alert is never sent twice. Due dates always show in the app, whatever is chosen.
+  - Logic: `src/domain/notifications.ts` (`deliveryPlan`), 10 tests. Rules check every field.
 - **FCM web push** on Android and desktop. On **iPhone it works only after "Add to Home Screen"**, so onboarding includes an install step with a check that it worked.
 - **Fallbacks**: email digests, and a **subscribable ICS calendar feed** (due dates, reorder-by dates, monthly prevention doses), since a web app can't write to the phone's calendar.
 - Alerts are scheduled server-side, so they fire even when the app is closed.
@@ -419,7 +428,7 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | **I. Sync** | Move data from this device into Firestore | A meal logged in airplane mode shows up on the laptop | Not started |
 | **J. Entry forms + scanning** | Add vaccine, weight, scales, new bag (lot); barcode + photo-text helpers; Zod checks on every save | A new record shows the right status | Not started |
 | **K. Charts, prices, recalls** | Trend charts, price entry, saved recalls + lot match | A test recall flags the open bag | Not started |
-| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 46 logic, 42 rules tests). Sending not started |
+| **L. Alerts + vet sharing** | Push alerts, calendar feed, vet PDF, expiring links | A vet opens the link; revoke stops it | Notification settings in review (PR #2: 47 logic, 42 rules tests). Sending not started |
 | **M. Automation + vet trial** | Automatic prices, clinic PDF import, duplicate merge; 1–2 vets try it | A clinic PDF becomes records with no retyping | Not started |
 
 **Dropped:** the v2 → v3 converter. Your v2 data was moved into the v3.1 seed by hand on 11/12–11/13 with corrections (§0), and the old app is no longer the record. A future v2 export can be moved the same way, by hand.

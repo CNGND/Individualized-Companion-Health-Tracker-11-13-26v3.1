@@ -4,6 +4,7 @@
 import type { AllergenSynonyms, LedgerMonth, Offer, Pet, Product, Seed, WeightBand } from "./types.ts";
 import { checkEvaluation } from "./scales.ts";
 import { flatEntries } from "./feeding.ts";
+import { validatePrefs, type NotificationPrefs } from "./notifications.ts";
 import { isValidTimeZone } from "./dates.ts";
 
 export interface SeedParts {
@@ -148,6 +149,11 @@ export function validateSeed(seed: Seed): Issue[] {
   if (Math.abs(planCups - fp.dailyRationCups) > 1e-9) err("feedingPlan", `slots add to ${planCups} cups but dailyRationCups is ${fp.dailyRationCups}`);
   if (fp.previous && fp.effectiveFrom && fp.previous.until >= fp.effectiveFrom) err("feedingPlan.previous", "previous plan overlaps the current one");
 
+  for (const [key, doc] of Object.entries(seed)) {
+    if (!/^users\/[^/]+$/.test(key)) continue;
+    const prefs = (doc as { notificationPrefs?: NotificationPrefs }).notificationPrefs;
+    if (prefs) for (const f of validatePrefs(prefs)) err(`${key}.notificationPrefs`, `invalid ${f}`);
+  }
   // Household time zone: a real name, so "today" is the household's local day.
   const tz = (seed.household as { timezone?: unknown }).timezone;
   if (!isValidTimeZone(tz)) err("household.timezone", `not a real time zone name: ${String(tz)}`);

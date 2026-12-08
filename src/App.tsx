@@ -8,7 +8,7 @@ import { PreventionCard } from "./components/PreventionCard.tsx";
 import { VaccinesCard } from "./components/VaccinesCard.tsx";
 import { ScalesCard } from "./components/ScalesCard.tsx";
 import { FoodSafetyCard } from "./components/FoodSafetyCard.tsx";
-import { QuickCare } from "./components/QuickCare.tsx";
+import { FooterBar } from "./components/FooterBar.tsx";
 
 export function App() {
   const refreshToday = usePetStore((s) => s.refreshToday);
@@ -35,7 +35,7 @@ export function App() {
         <ScalesCard />
         <FoodSafetyCard />
       </div>
-      <QuickCare />
+      <FooterBar />
     </main>
   );
 }

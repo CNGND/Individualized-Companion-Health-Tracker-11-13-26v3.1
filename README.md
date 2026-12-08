@@ -48,7 +48,7 @@ flowchart LR
 2. The Codespace runs `npm install` for you. Then:
 
 ```bash
-npm test               # 37 logic tests
+npm test               # 47 logic tests
 npm run validate-seed  # Phase 0 report: 0 errors, 5 placeholder warnings
 npm run dev            # opens the app in a preview tab
 ```
