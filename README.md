@@ -31,7 +31,7 @@ flowchart LR
 | Path | What it is |
 |---|---|
 | `src/domain/` | All the logic, with no UI and no dependencies. Every number the app shows comes from here. |
-| `src/domain/domain.test.ts` | 22 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto (flea and tick parasite prevention) band edge, and so on). |
+| `src/domain/domain.test.ts` | 38 tests that check the logic against the plan's numbers (46.47 oz, run-out 12/12, Bravecto (flea and tick parasite prevention) band edge, and so on). |
 | `src/store/usePetStore.ts` | Zustand store. Screens subscribe to it directly, so nothing is passed through props. |
 | `src/components/` | Dashboard cards and the Quick Care modal. |
 | `src/styles/tokens.css` | Calm palette and fonts (Bodoni Moda, Jost, Montserrat). |
@@ -48,8 +48,8 @@ flowchart LR
 2. The Codespace runs `npm install` for you. Then:
 
 ```bash
-npm test               # 36 logic tests
-npm run validate-seed  # Phase 0 report: 0 errors, 4 placeholder warnings
+npm test               # 38 logic tests
+npm run validate-seed  # Phase 0 report: 0 errors, 5 placeholder warnings
 npm run dev            # opens the app in a preview tab
 ```
 

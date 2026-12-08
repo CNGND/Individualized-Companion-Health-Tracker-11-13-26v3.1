@@ -32,6 +32,7 @@ What changed from v2: the app moves from a single-pet `localStorage` dashboard t
 | D16 | Lockfile (`package-lock.json`) generated on GitHub, so installs are repeatable | Versions could drift |
 | D18 | Archive margin of one day, checked in UTC | Archive by household time zone (rules can't convert zones) |
 | D19 | Antigens carry their species; combination names expand within one species; FVR renamed FHV-1 | One shared antigen list |
+| D20 | Food on hand is counted in cups across every open bag, each with its own food's density; new meals log from the newest open bag; the replaced feeding plan is kept as `feedingPlan.previous` (12/8) | One open bag, one density |
 
 ---
 
@@ -147,11 +148,15 @@ feedingStatus(pet, today) =
 
 **11/30 update:** both meals logged 11/24 through 11/30 (37 meals in all) → **19.77 oz** left, **12.95 days** of food, run-out still **2026-12-12**. Reorder by: Chewy **12/06**, Amazon **12/07**, local store **12/09**.
 
-Remaining stock is always `sum(bag.sizeOz) − sum(ledger feeding oz for those bags)`. The oz-per-cup density is stored per product (Beef ≈ 1.53 oz/cup, taken from v2's 1.5 cups = 2.29 oz), because recipes differ.
+**12/8 update (food change):** both meals logged 12/1 through 12/7 from the beef bag at 0.5 cup each (51 meals in all; December has its own ledger month) → **9.09 oz** of beef left. The beef was backordered before it could be reordered, so from **12/8** Ivory eats **Instinct PeakBoost+ High-Protein Recipe with Real Salmon** (17 lb = **272 oz** bag, lot `8165795-01`), and the plan changes to **0.5 cup AM + 1.0 cup PM = 1.5 cups/day** for her activity level. The rest of the beef is mixed in until it runs out (expected 12/12), then that bag is marked finished. As of 12/8 before breakfast: **71.62 cups** of food across both bags, **47.75 days**, run-out **2027-01-23**. Reorder by: Chewy **1/17**, Amazon **1/18**, local store **1/20**. The previous plan (0.5 + 0.5 cup, 11/12–12/7) is kept in `feedingPlan.previous`, so past meals are still checked against the amounts fed then.
+
+Remaining stock is always `sum(bag.sizeOz) − sum(ledger feeding oz for those bags)`. The oz-per-cup density is stored per product (Beef ≈ 1.53 oz/cup, taken from v2's 1.5 cups = 2.29 oz), because recipes differ. Instinct PeakBoost+ Salmon ≈ **4.14 oz/cup**, worked out from the label's calorie statement: 411 kcal/cup ÷ 3,500 kcal/kg = 117.4 g per cup. Replace it with a kitchen-scale weight of one level cup if that differs.
+
+When more than one bag is open, food on hand is counted in **cups**: each bag's ounces become cups with its own food's density, then days = cups left ÷ cups per day. (9.09 oz of freeze-dried beef is about 5.95 cups; the same ounces of kibble would be about 2.2 cups.) With one food this gives the same answer as ounces ÷ ounces per day. New meals are logged from the newest open bag.
 
 ### 3.3 Reorder point per retailer
 
-`reorderPointOz = (retailer.leadTimeDays + safetyBufferDays) × dailyRationOz`
+`reorderPointOz = (retailer.leadTimeDays + safetyBufferDays) × dailyRationOz` (worked in cups when more than one food is open, then shown in ounces of the active food)
 
 | Retailer | Lead time | Buffer | Reorder point | Reorder-by date (seed) |
 |---|---|---|---|---|
@@ -404,8 +409,8 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 | Step | What gets coded | Proof | Status 11/16/26 |
 |---|---|---|---|
 | **A. Project skeleton** | Config files, Codespaces setup, the package list | CI installs 432 packages on a fresh computer | ✅ Done: commit `971b168`; exact installs from the lockfile since `dfba78f` |
-| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
-| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (36 of 36 now, including archiving with a one-day margin, the logged meals, time zones, WSAVA-checked antigens and species-specific pain questionnaires) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
+| **B. Data model + sample** | Data types, de-identified v3.1 seed, hand-built data check | 0 errors, 4 expected placeholder warnings (5 since 12/8: the new food's ingredient list isn't entered yet) | ✅ Done: `971b168`, updated `160e5eb` (11/13 breakfast); log grouped by day in `a3b5d47` |
+| **C. Calculations** | Feeding status, food left, reorder dates, record status, antigen lookup, weight bands, CBPI/H5M2, allergen screen | 22 of 22 tests pass (38 of 38 now, including archiving with a one-day margin, the logged meals, the 12/8 food change, time zones, WSAVA-checked antigens and species-specific pain questionnaires) | ✅ Done: `971b168`, run-out fix `160e5eb`, archive by day `a3b5d47` |
 | **D. Screens (one device)** | Dashboard, Quick Care, calm palette, phone layout | App builds; phone-size screen check | ✅ Done: `971b168` (saves on this device only) |
 | **E. Robots** | CI recipe + recall-poller recipe (GitHub Actions) | Green runs on GitHub | ✅ Done: CI green on every push since `3701422`; poller ran once (dry run) |
 | **F. Firebase project** | You create the project; the app gets connected and published | App opens at a real web address | ⏳ Waiting on you |
@@ -425,14 +430,14 @@ The timeline follows the **actual order of the coding work**. Finished steps lis
 
 ## 13. Tradeoffs and edge cases to settle before the whiteboard
 
-1. **Daily ration dropped from 1.5 to 1.0 cup.** The confirmed split is 0.5 + 0.5. If Ivory still gets 1.5 cups total, there's an untracked 0.5 cup (a midday meal or toppers) that needs its own slot. Otherwise the run-out date will be too late.
+1. **Daily ration dropped from 1.5 to 1.0 cup.** The confirmed split is 0.5 + 0.5. If Ivory still gets 1.5 cups total, there's an untracked 0.5 cup (a midday meal or toppers) that needs its own slot. Otherwise the run-out date will be too late. **12/8:** the plan is now 0.5 + 1.0 = 1.5 cups/day, with both slots tracked.
 2. **Free tier limits.** The Spark plan + GitHub Actions stack is $0, but Actions cron jobs can start late. Scheduled workflows in public repos are paused after 60 days with no repo activity. Private repos get a monthly minutes allowance. If the repo is public, keep the service-account key in a secret, never in code.
 3. **Creators API eligibility** depends on an Amazon Associates account with qualifying sales. Until then Amazon is manual entry. Monetized affiliate links also need an FTC disclosure in the app.
 4. **Zip-level pricing is mostly manual.** National APIs give national prices. True local prices come only from manual entry, a provider, or the store.
 5. **Zip is quasi-identifying.** Store it on the household and keep it out of share links and PDFs.
 6. **Supplement efficacy vs. bottle expiry.** Under D7 a daily supplement's `expirationDate` is the next day. The bottle's printed date is `lotExpirationDate`. Confirm this matches what you meant.
 7. **Weight-band gaps and stale weights** (§4.3). Decide the staleness window (90 days proposed).
-8. **Multiple open bags and rotation** (beef/fish/venison). The Quick Care modal must ask which bag when more than one is open, and density must be filled in per recipe.
+8. **Multiple open bags and rotation** (beef/fish/venison). The Quick Care modal must ask which bag when more than one is open, and density must be filled in per recipe. **12/8:** for now meals log from the newest open bag, and a bag being mixed in stays open until it's marked finished. Asking which bag, or splitting one meal across two bags, is still to build.
 9. **Extraction privacy.** Sending clinic PDFs to an AI extraction service moves records off your Firebase project. Decide on consent wording, and whether extraction runs only on the owner's request.
 10. **State records rules.** Owner-initiated sharing is the model. Check Michigan's rules on veterinary record release before any clinic pilot. (Not legal advice.)
 11. **Polling the FDA page.** Prefer FDA's RSS/feed endpoints over parsing HTML, and poll politely. If the format changes, the weekly openFDA check is the safety net.

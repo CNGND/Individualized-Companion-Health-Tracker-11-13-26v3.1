@@ -1,11 +1,11 @@
 {
-  "schemaVersion": "3.2.0",
+  "schemaVersion": "3.2.1",
   "meta": {
     "app": "Pet Health & Wellbeing Tracker (template)",
     "isDemoSeed": true,
     "containsRealPII": false,
     "generatedFrom": "IMH_Pet_Health_Backup.json v2.0.0, de-identified and corrected",
-    "exportedAt": "2026-11-30T19:00:00-05:00",
+    "exportedAt": "2026-12-08T09:50:00-05:00",
     "notes": "All personal identifiers are placeholders. Product lots, prices and retailer data are placeholders until replaced by real entries. Recalls start empty and fill only from live FDA sources."
   },
   "household": {
@@ -521,18 +521,35 @@
       }
     },
     "feedingPlan": {
-      "dailyRationCups": 1,
+      "dailyRationCups": 1.5,
       "slots": {
         "breakfast": {
           "cups": 0.5,
           "targetLocalTime": "08:00"
         },
         "dinner": {
-          "cups": 0.5,
+          "cups": 1.0,
           "targetLocalTime": "18:00"
         }
       },
-      "note": "Owner-confirmed 0.5 cup AM / 0.5 cup PM (1.0 cup/day). Earlier records used 1.5 cups/day."
+      "effectiveFrom": "2026-12-08",
+      "note": "Owner-confirmed 0.5 cup AM / 1.0 cup PM (1.5 cups/day) from 12/8, changed for Ivory's activity level with the switch to Instinct PeakBoost+ Salmon. The old beef bag is mixed in until it runs out.",
+      "previous": {
+        "effectiveFrom": "2026-11-12",
+        "until": "2026-12-07",
+        "dailyRationCups": 1,
+        "slots": {
+          "breakfast": {
+            "cups": 0.5,
+            "targetLocalTime": "08:00"
+          },
+          "dinner": {
+            "cups": 0.5,
+            "targetLocalTime": "18:00"
+          }
+        },
+        "note": "Owner-confirmed 0.5 cup AM / 0.5 cup PM (1.0 cup/day). Earlier records used 1.5 cups/day."
+      }
     },
     "inventory": {
       "bags": {
@@ -542,7 +559,17 @@
           "openedDate": "2026-11-12",
           "lotNumber": "[LOT FROM BAG]",
           "bestByDate": "[YYYY-MM-DD]",
-          "status": "open"
+          "status": "open",
+          "notes": "Mixed into meals with the Instinct bag from 12/8 until it runs out (owner expects 12/12); then mark it finished."
+        },
+        "bag-2026-12-08-instinct-salmon": {
+          "productRef": "food-instinct-peakboost-salmon",
+          "sizeOz": 272,
+          "openedDate": "2026-12-08",
+          "lotNumber": "8165795-01",
+          "bestByDate": "[YYYY-MM-DD]",
+          "status": "open",
+          "notes": "17 lb (7.7 kg) bag. Replaces Shepherd Boy Farms beef, which was backordered before it could be reordered."
         }
       },
       "unopenedBags": 0,
@@ -1055,17 +1082,213 @@
     "lastDay": "2026-11-30",
     "lastEntryId": "pet_ivory_demo_2026-11-30_dinner"
   },
+  "pets/pet_ivory_demo/ledger/2026-12": {
+    "month": "2026-12",
+    "entryCount": 14,
+    "capacity": 200,
+    "days": {
+      "2026-12-01": {
+        "pet_ivory_demo_2026-12-01_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-01",
+          "loggedAt": "2026-12-01T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-01_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-01",
+          "loggedAt": "2026-12-01T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-02": {
+        "pet_ivory_demo_2026-12-02_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-02",
+          "loggedAt": "2026-12-02T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-02_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-02",
+          "loggedAt": "2026-12-02T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-03": {
+        "pet_ivory_demo_2026-12-03_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-03",
+          "loggedAt": "2026-12-03T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-03_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-03",
+          "loggedAt": "2026-12-03T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-04": {
+        "pet_ivory_demo_2026-12-04_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-04",
+          "loggedAt": "2026-12-04T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-04_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-04",
+          "loggedAt": "2026-12-04T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-05": {
+        "pet_ivory_demo_2026-12-05_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-05",
+          "loggedAt": "2026-12-05T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-05_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-05",
+          "loggedAt": "2026-12-05T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-06": {
+        "pet_ivory_demo_2026-12-06_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-06",
+          "loggedAt": "2026-12-06T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-06_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-06",
+          "loggedAt": "2026-12-06T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      },
+      "2026-12-07": {
+        "pet_ivory_demo_2026-12-07_breakfast": {
+          "type": "feeding.logged",
+          "slot": "breakfast",
+          "localDate": "2026-12-07",
+          "loggedAt": "2026-12-07T08:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        },
+        "pet_ivory_demo_2026-12-07_dinner": {
+          "type": "feeding.logged",
+          "slot": "dinner",
+          "localDate": "2026-12-07",
+          "loggedAt": "2026-12-07T18:00:00-05:00",
+          "bagRef": "bag-2026-11-12-sbf-beef",
+          "amountCups": 0.5,
+          "amountOz": 0.763,
+          "by": "user_demo_owner",
+          "device": "demo",
+          "via": "button"
+        }
+      }
+    },
+    "archivedDays": {},
+    "lastDay": "2026-12-07",
+    "lastEntryId": "pet_ivory_demo_2026-12-07_dinner"
+  },
   "exportSnapshot": {
     "comment": "Calculated at export time from the ledger and never edited by hand. On restore, recalculate if asOfLocalDate differs from today in the household timezone.",
-    "asOfLocalDate": "2026-11-30",
+    "asOfLocalDate": "2026-12-08",
     "timezone": "America/Detroit",
     "feedingStatus": {
-      "breakfast": "pet_ivory_demo_2026-11-30_breakfast",
-      "dinner": "pet_ivory_demo_2026-11-30_dinner"
+      "breakfast": null,
+      "dinner": null
     },
-    "openBagRemainingOz": 19.77,
-    "daysOfFoodOnHand": 12.95,
-    "projectedRunOutDate": "2026-12-12"
+    "openBagsRemainingOz": {
+      "bag-2026-11-12-sbf-beef": 9.09,
+      "bag-2026-12-08-instinct-salmon": 272
+    },
+    "remainingCups": 71.62,
+    "daysOfFoodOnHand": 47.75,
+    "projectedRunOutDate": "2027-01-23"
   },
   "catalog/products": {
     "food-sbf-beef": {
@@ -1109,6 +1332,21 @@
       "densityOzPerCup": null,
       "sizesOz": [
         48
+      ]
+    },
+    "food-instinct-peakboost-salmon": {
+      "brand": "Instinct",
+      "name": "PeakBoost+ High-Protein Recipe with Real Salmon (Grain-Free, Adult)",
+      "species": [
+        "dog"
+      ],
+      "format": "dry_kibble",
+      "ingredientsText": "[Paste the full ingredient list from the bag label]",
+      "ingredientsComplete": false,
+      "densityOzPerCup": 4.1422,
+      "sizesOz": [
+        56,
+        272
       ]
     }
   },

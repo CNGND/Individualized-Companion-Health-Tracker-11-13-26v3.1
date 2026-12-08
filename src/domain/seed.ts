@@ -9,7 +9,10 @@ import { isValidTimeZone } from "./dates.ts";
 export interface SeedParts {
   seed: Seed;
   pet: Pet;
+  /** The earliest ledger month in the seed. */
   ledger: LedgerMonth;
+  /** Every ledger month in the seed, keyed by YYYY-MM. */
+  ledgers: Record<string, LedgerMonth>;
   products: Record<string, Product>;
   offers: Record<string, Offer>;
   bands: Record<string, WeightBand>;
@@ -23,13 +26,15 @@ export interface SeedParts {
 
 export function splitSeed(seed: Seed): SeedParts {
   const petKey = Object.keys(seed).find((k) => /^pets\/[^/]+$/.test(k));
-  const ledgerKey = Object.keys(seed).find((k) => /^pets\/[^/]+\/ledger\/\d{4}-\d{2}$/.test(k));
-  if (!petKey || !ledgerKey) throw new Error("Seed is missing a pets/{id} document or its ledger month");
+  const ledgerKeys = Object.keys(seed).filter((k) => /^pets\/[^/]+\/ledger\/\d{4}-\d{2}$/.test(k)).sort();
+  if (!petKey || ledgerKeys.length === 0) throw new Error("Seed is missing a pets/{id} document or its ledger month");
+  const ledgers = Object.fromEntries(ledgerKeys.map((k) => [(seed[k] as LedgerMonth).month, seed[k] as LedgerMonth]));
   const dictionaries = seed.dictionaries as Record<string, unknown>;
   return {
     seed,
     pet: seed[petKey] as Pet,
-    ledger: seed[ledgerKey] as LedgerMonth,
+    ledger: seed[ledgerKeys[0]] as LedgerMonth,
+    ledgers,
     products: seed["catalog/products"] as Record<string, Product>,
     offers: seed["catalog/offers"] as Record<string, Offer>,
     bands: dictionaries.weightBands as Record<string, WeightBand>,
@@ -51,6 +56,13 @@ export interface Issue {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const PLACEHOLDER = /^\[.*\]$/;
 
+/** The feeding plan in effect on a local day: the current one, or the one it replaced. */
+export function planOn(plan: Pet["feedingPlan"], day: string): { slots: Pet["feedingPlan"]["slots"] } | null {
+  if (!plan.effectiveFrom || day >= plan.effectiveFrom) return plan;
+  const p = plan.previous;
+  return p && day >= p.effectiveFrom && day <= p.until ? p : null;
+}
+
 /** Checks the plan's rules. Errors fail CI; warnings are listed in the report. */
 export function validateSeed(seed: Seed): Issue[] {
   const issues: Issue[] = [];
@@ -66,7 +78,7 @@ export function validateSeed(seed: Seed): Issue[] {
   if (/[A-Za-z0-9._%+-]+@(?!example\.com)[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)) err("PII", "Found a real-looking email address");
   if (/"\d{15}"/.test(text)) err("PII", "Found a 15-digit number (microchip?)");
 
-  const { pet, ledger, products, bands, allergenSynonyms } = splitSeed(seed);
+  const { pet, ledgers, products, bands, allergenSynonyms } = splitSeed(seed);
 
   // Sex status options (plan D6).
   for (const s of ["intact_male", "intact_female", "neutered_male", "spayed_female", "unknown"]) {
@@ -106,20 +118,38 @@ export function validateSeed(seed: Seed): Issue[] {
     if (w && w.date !== e.evaluationDate) warn(`evaluations.${id}`, `weight is dated ${w.date}, evaluation ${e.evaluationDate}`);
   }
 
-  // Ledger (section 2.1, 3).
-  const entries = flatEntries(ledger);
-  for (const [day, dayEntries] of Object.entries(ledger.days)) {
-    if (!day.startsWith(ledger.month)) err("ledger", `day ${day} is outside month ${ledger.month}`);
-    for (const [id, e] of Object.entries(dayEntries)) {
-      if (e.localDate !== day) err(`ledger.${id}`, `filed under ${day} but dated ${e.localDate}`);
+  // Ledger (section 2.1, 3), every month.
+  for (const ledger of Object.values(ledgers)) {
+    const entries = flatEntries(ledger);
+    const L = `ledger/${ledger.month}`;
+    for (const [day, dayEntries] of Object.entries(ledger.days)) {
+      if (!day.startsWith(ledger.month)) err(L, `day ${day} is outside month ${ledger.month}`);
+      for (const [id, e] of Object.entries(dayEntries)) {
+        if (e.localDate !== day) err(`${L}.${id}`, `filed under ${day} but dated ${e.localDate}`);
+      }
+      if (ledger.archivedDays?.[day]) err(L, `${day} is both archived and live`);
     }
-    if (ledger.archivedDays?.[day]) err("ledger", `${day} is both archived and live`);
+    if (ledger.entryCount !== Object.keys(entries).length) err(L, "entryCount does not match entries");
+    if (ledger.lastEntryId && !(ledger.lastEntryId in entries)) err(L, "lastEntryId points to no entry");
+    for (const [id, e] of Object.entries(entries)) {
+      const bag = e.bagRef ? pet.inventory.bags[e.bagRef] : undefined;
+      if (e.bagRef && !bag) err(`${L}.${id}`, `bagRef ${e.bagRef} not found`);
+      else if (bag?.openedDate && e.localDate < bag.openedDate) err(`${L}.${id}`, `logged before bag ${e.bagRef} was opened`);
+      // A logged meal matches the plan in effect that day, and its ounces match its bag's food.
+      if (e.type === "feeding.logged" && e.slot && e.amountCups !== undefined) {
+        const plan = planOn(pet.feedingPlan, e.localDate);
+        const want = plan?.slots[e.slot]?.cups;
+        if (want !== undefined && want !== e.amountCups) err(`${L}.${id}`, `${e.amountCups} cups logged, plan for ${e.localDate} says ${want}`);
+        const d = bag ? products[bag.productRef]?.densityOzPerCup : null;
+        if (d && e.amountOz !== undefined && Math.abs(e.amountOz - e.amountCups * d) > 0.001) err(`${L}.${id}`, `amountOz ${e.amountOz} does not match ${e.amountCups} cups of this food`);
+      }
+    }
   }
-  if (ledger.entryCount !== Object.keys(entries).length) err("ledger", "entryCount does not match entries");
-  if (ledger.lastEntryId && !(ledger.lastEntryId in entries)) err("ledger", "lastEntryId points to no entry");
-  for (const [id, e] of Object.entries(entries)) {
-    if (e.bagRef && !pet.inventory.bags[e.bagRef]) err(`ledger.${id}`, `bagRef ${e.bagRef} not found`);
-  }
+  const fp = pet.feedingPlan;
+  const planCups = Object.values(fp.slots).reduce((t, x) => t + x.cups, 0);
+  if (Math.abs(planCups - fp.dailyRationCups) > 1e-9) err("feedingPlan", `slots add to ${planCups} cups but dailyRationCups is ${fp.dailyRationCups}`);
+  if (fp.previous && fp.effectiveFrom && fp.previous.until >= fp.effectiveFrom) err("feedingPlan.previous", "previous plan overlaps the current one");
+
   // Household time zone: a real name, so "today" is the household's local day.
   const tz = (seed.household as { timezone?: unknown }).timezone;
   if (!isValidTimeZone(tz)) err("household.timezone", `not a real time zone name: ${String(tz)}`);

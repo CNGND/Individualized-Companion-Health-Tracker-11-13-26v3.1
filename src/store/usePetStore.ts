@@ -12,9 +12,10 @@ import type { LedgerMonth, Seed } from "../domain/types.ts";
 import { splitSeed } from "../domain/seed.ts";
 import { localDate, monthKey } from "../domain/dates.ts";
 import { appendFeeding, appendVoid, feedingEventId, activeFeedingId, flatEntries } from "../domain/feeding.ts";
+import { activeBag } from "../domain/inventory.ts";
 
 const parts = splitSeed(seedJson as unknown as Seed);
-const firstMonth: LedgerMonth = parts.ledger;
+const seedLedgers: Record<string, LedgerMonth> = parts.ledgers;
 
 function deviceLabel(): string {
   if (typeof navigator === "undefined") return "unknown";
@@ -35,7 +36,7 @@ export const usePetStore = create<PetState>()(
   persist(
     (set, get) => ({
       parts,
-      ledgers: { [firstMonth.month]: firstMonth },
+      ledgers: seedLedgers,
       today: localDate(new Date(), parts.timezone),
 
       refreshToday: () => {
@@ -47,9 +48,10 @@ export const usePetStore = create<PetState>()(
         const { pet, products } = get().parts;
         const today = localDate(new Date(), parts.timezone);
         const month = monthKey(today);
-        const openBag = Object.entries(pet.inventory.bags).find(([, b]) => b.status === "open");
-        if (!openBag) return;
-        const [bagRef, bag] = openBag;
+        // Meals come from the newest open bag (an old bag being mixed in stays open until finished).
+        const open = activeBag(pet.inventory.bags);
+        if (!open) return;
+        const [bagRef, bag] = open;
         const density = products[bag.productRef].densityOzPerCup ?? 0;
         const ledger = get().ledgers[month] ?? { month, entryCount: 0, capacity: 200, days: {}, archivedDays: {} };
         const next = appendFeeding(ledger, {
@@ -83,10 +85,10 @@ export const usePetStore = create<PetState>()(
         set({ ledgers: { ...get().ledgers, [month]: next } });
       },
 
-      resetDemo: () => set({ ledgers: { [firstMonth.month]: firstMonth } })
+      resetDemo: () => set({ ledgers: seedLedgers })
     }),
     {
-      name: "pet-health-demo-ledger-v3",
+      name: "pet-health-demo-ledger-v4",
       partialize: (s) => ({ ledgers: s.ledgers })
     }
   )

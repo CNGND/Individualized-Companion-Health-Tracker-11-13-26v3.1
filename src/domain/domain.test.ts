@@ -5,11 +5,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import type { LedgerEntry, LedgerMonth, Seed } from "./types.ts";
-import { splitSeed, validateSeed } from "./seed.ts";
+import type { FeedingPlan, LedgerEntry, LedgerMonth, Seed } from "./types.ts";
+import { planOn, splitSeed, validateSeed } from "./seed.ts";
 import { addDays, daysBetween, isValidTimeZone, lastArchivableDay, localDate } from "./dates.ts";
 import { appendFeeding, appendVoid, archiveDay, feedingStatus, flatEntries } from "./feeding.ts";
-import { inventorySummary } from "./inventory.ts";
+import { activeBag, inventorySummary } from "./inventory.ts";
 import { antigenStatus, coverageMap, recordStatus, recordStatusIn, replacedBy } from "./records.ts";
 import { findBand } from "./bands.ts";
 import { FMPI_SF, PAIN_INSTRUMENT, cbpiScores, checkEvaluation, checkFmpi, h5m2Score } from "./scales.ts";
@@ -30,6 +30,11 @@ function ledgerThrough(m: LedgerMonth, lastDay: string): LedgerMonth {
 }
 const ledger = ledgerThrough(seedLedger, "2026-11-13");
 const density = products["food-sbf-beef"].densityOzPerCup!;
+// November replays use the plan and bag in effect then: 0.5 + 0.5 cup from the beef bag.
+// The current plan (0.5 + 1.0 cup, Instinct bag) starts 12/8.
+const prev = pet.feedingPlan.previous!;
+const novPlan: FeedingPlan = { dailyRationCups: prev.dailyRationCups, slots: prev.slots };
+const novBags = { "bag-2026-11-12-sbf-beef": pet.inventory.bags["bag-2026-11-12-sbf-beef"] };
 
 test("seed passes validation with no errors", () => {
   const errors = validateSeed(seed).filter((i) => i.level === "error");
@@ -53,11 +58,11 @@ test("dates: local day follows the household timezone, not UTC", () => {
 });
 
 test("feeding: both 11/12 meals fed; 11/13 breakfast fed, dinner not yet", () => {
-  const s12 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-12");
+  const s12 = feedingStatus(novPlan, flatEntries(ledger), pet.petId, "2026-11-12");
   assert.deepEqual(s12.map((s) => [s.slot, s.fed, s.cups]), [["breakfast", true, 0.5], ["dinner", true, 0.5]]);
-  const s13 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-13");
+  const s13 = feedingStatus(novPlan, flatEntries(ledger), pet.petId, "2026-11-13");
   assert.deepEqual(s13.map((s) => [s.slot, s.fed]), [["breakfast", true], ["dinner", false]]);
-  const s14 = feedingStatus(pet.feedingPlan, flatEntries(ledger), pet.petId, "2026-11-14");
+  const s14 = feedingStatus(novPlan, flatEntries(ledger), pet.petId, "2026-11-14");
   assert.ok(s14.every((s) => !s.fed), "a new day starts unfed");
 });
 
@@ -92,10 +97,10 @@ test("feeding: undo keeps history, and the meal can be logged again", () => {
   const logged = appendFeeding(ledger, dinner13);
   const id = "pet_ivory_demo_2026-11-13_dinner";
   const voided = appendVoid(logged, id, { loggedAt: "2026-11-13T08:05:00-05:00", by: "user_demo_owner", device: "phone" });
-  assert.equal(feedingStatus(pet.feedingPlan, flatEntries(voided), pet.petId, "2026-11-13")[1].fed, false);
+  assert.equal(feedingStatus(novPlan, flatEntries(voided), pet.petId, "2026-11-13")[1].fed, false);
   assert.ok(id in flatEntries(voided), "original entry is kept");
   const relogged = appendFeeding(voided, dinner13);
-  assert.equal(feedingStatus(pet.feedingPlan, flatEntries(relogged), pet.petId, "2026-11-13")[1].fed, true);
+  assert.equal(feedingStatus(novPlan, flatEntries(relogged), pet.petId, "2026-11-13")[1].fed, true);
 });
 
 test("feeding: an entry can't go into the wrong month's ledger", () => {
@@ -103,9 +108,9 @@ test("feeding: an entry can't go into the wrong month's ledger", () => {
 });
 
 const summaryArgs = (entries: Record<string, LedgerEntry>, asOf: string, pendingMeals = 0, archivedDays: LedgerMonth["archivedDays"] = {}) => ({
-  bags: pet.inventory.bags,
+  bags: novBags,
   entries,
-  plan: pet.feedingPlan,
+  plan: novPlan,
   densityOzPerCup: density,
   safetyBufferDays: pet.inventory.safetyBufferDays,
   retailers: pet.retailerPrefs,
@@ -133,7 +138,7 @@ test("inventory: after 11/13 breakfast: 45.71 oz, 29.94 days, run-out 12/12", ()
 test("after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out 12/12", () => {
   const through16 = ledgerThrough(seedLedger, "2026-11-16");
   for (const day of ["2026-11-14", "2026-11-15", "2026-11-16"]) {
-    const st = feedingStatus(pet.feedingPlan, flatEntries(through16), pet.petId, day);
+    const st = feedingStatus(novPlan, flatEntries(through16), pet.petId, day);
     assert.ok(st.every((x) => x.fed), `${day}: both meals fed`);
   }
   assert.equal(through16.entryCount, 9);
@@ -146,7 +151,7 @@ test("after 11/16 dinner: 9 meals, 41.13 oz, 26.94 days, run-out 12/12", () => {
 test("after 11/23 dinner: 23 meals, 30.45 oz, 19.95 days, run-out 12/12", () => {
   const through23 = ledgerThrough(seedLedger, "2026-11-23");
   for (let d = 17; d <= 23; d++) {
-    const st = feedingStatus(pet.feedingPlan, flatEntries(through23), pet.petId, `2026-11-${d}`);
+    const st = feedingStatus(novPlan, flatEntries(through23), pet.petId, `2026-11-${d}`);
     assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
   }
   assert.equal(through23.entryCount, 23);
@@ -156,9 +161,9 @@ test("after 11/23 dinner: 23 meals, 30.45 oz, 19.95 days, run-out 12/12", () => 
   assert.equal(s.runOutDate, "2026-12-12");
 });
 
-test("seed state after 11/30 dinner: 37 meals, 19.77 oz, 12.95 days, run-out 12/12", () => {
+test("after 11/30 dinner: 37 meals, 19.77 oz, 12.95 days, run-out 12/12", () => {
   for (let d = 24; d <= 30; d++) {
-    const st = feedingStatus(pet.feedingPlan, flatEntries(seedLedger), pet.petId, `2026-11-${d}`);
+    const st = feedingStatus(novPlan, flatEntries(seedLedger), pet.petId, `2026-11-${d}`);
     assert.ok(st.every((x) => x.fed), `11/${d}: both meals fed`);
   }
   assert.equal(seedLedger.entryCount, 37);
@@ -168,13 +173,67 @@ test("seed state after 11/30 dinner: 37 meals, 19.77 oz, 12.95 days, run-out 12/
   assert.equal(s.runOutDate, "2026-12-12");
   assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
     [["chewy", "2026-12-06"], ["amazon", "2026-12-07"], ["local-premier", "2026-12-09"]]);
+});
+
+const instinct = "bag-2026-12-08-instinct-salmon";
+const beef = "bag-2026-11-12-sbf-beef";
+const allSeedEntries = () => Object.assign({}, ...Object.values(parts.ledgers).map(flatEntries)) as Record<string, LedgerEntry>;
+const dbp = Object.fromEntries(Object.entries(products).map(([k, p]) => [k, p.densityOzPerCup]));
+
+test("seed state on 12/8: 51 meals through 12/7 dinner; beef 9.09 oz + Instinct 272 oz; 47.75 days; run-out 1/23", () => {
+  const dec = parts.ledgers["2026-12"];
+  assert.equal(dec.entryCount, 14);
+  for (let d = 1; d <= 7; d++) {
+    const day = `2026-12-0${d}`;
+    const st = feedingStatus(planOn(pet.feedingPlan, day) as FeedingPlan, flatEntries(dec), pet.petId, day);
+    assert.deepEqual(st.map((x) => [x.fed, x.cups]), [[true, 0.5], [true, 0.5]], `${day}: both 0.5-cup meals fed`);
+  }
+  const entries = allSeedEntries();
+  assert.equal(Object.keys(entries).length, 51);
+  assert.ok(Object.values(entries).every((e) => e.bagRef === beef), "every meal through 12/7 came from the beef bag");
+  const today = feedingStatus(pet.feedingPlan, entries, pet.petId, "2026-12-08");
+  assert.deepEqual(today.map((x) => [x.slot, x.fed, x.cups]), [["breakfast", false, 0.5], ["dinner", false, 1]]);
+  const iDensity = products["food-instinct-peakboost-salmon"].densityOzPerCup!;
+  const s = inventorySummary({
+    bags: pet.inventory.bags, entries, plan: pet.feedingPlan, densityOzPerCup: iDensity, densityByProduct: dbp,
+    safetyBufferDays: pet.inventory.safetyBufferDays, retailers: pet.retailerPrefs, asOf: "2026-12-08", pendingTodayOz: 1.5 * iDensity
+  });
+  assert.equal(s.remainingCups, 71.62);
+  assert.equal(s.daysOnHand, 47.75);
+  assert.equal(s.runOutDate, "2027-01-23");
+  assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
+    [["chewy", "2027-01-17"], ["amazon", "2027-01-18"], ["local-premier", "2027-01-20"]]);
+  const beefOz = inventorySummary(summaryArgs(entries, "2026-12-08")).remainingOz;
+  assert.equal(beefOz, 9.09);
   assert.deepEqual(seed.exportSnapshot, {
     ...(seed.exportSnapshot as object),
-    asOfLocalDate: "2026-11-30",
-    openBagRemainingOz: s.remainingOz,
+    asOfLocalDate: "2026-12-08",
+    feedingStatus: { breakfast: null, dinner: null },
+    openBagsRemainingOz: { [beef]: beefOz, [instinct]: pet.inventory.bags[instinct].sizeOz },
+    remainingCups: s.remainingCups,
     daysOfFoodOnHand: s.daysOnHand,
     projectedRunOutDate: s.runOutDate
   });
+});
+
+test("food change: new meals log from the newest open bag, and each food's ounces become its own cups", () => {
+  assert.equal(activeBag(pet.inventory.bags)?.[0], instinct);
+  const beefDone = { ...pet.inventory.bags, [instinct]: { ...pet.inventory.bags[instinct], status: "finished" as const } };
+  assert.equal(activeBag(beefDone)?.[0], beef, "a finished bag is never active");
+  // 9.09 oz of freeze-dried beef is about 5.95 cups, not the 2.2 cups the same ounces of kibble would be.
+  const iDensity = products["food-instinct-peakboost-salmon"].densityOzPerCup!;
+  const onlyBeef = { [beef]: pet.inventory.bags[beef] };
+  const args = { bags: onlyBeef, entries: allSeedEntries(), plan: pet.feedingPlan, densityOzPerCup: iDensity,
+    safetyBufferDays: 3, retailers: {}, asOf: "2026-12-08" };
+  assert.equal(inventorySummary({ ...args, densityByProduct: dbp }).remainingCups, 5.95);
+  assert.equal(inventorySummary(args).remainingCups, 2.19);
+  // The validator checks each meal against the plan for its day and its bag's open date.
+  const bad = structuredClone(seed) as Seed & Record<string, any>;
+  bad["pets/pet_ivory_demo/ledger/2026-12"].days["2026-12-07"]["pet_ivory_demo_2026-12-07_dinner"].amountCups = 1;
+  bad["pets/pet_ivory_demo/ledger/2026-12"].days["2026-12-01"]["pet_ivory_demo_2026-12-01_breakfast"].bagRef = instinct;
+  const messages = validateSeed(bad).map((i) => i.message);
+  assert.ok(messages.some((m) => m.includes("plan for 2026-12-07 says 0.5")));
+  assert.ok(messages.some((m) => m.includes(`logged before bag ${instinct} was opened`)));
 });
 
 test("inventory: run-out date doesn't jump during the day", () => {
