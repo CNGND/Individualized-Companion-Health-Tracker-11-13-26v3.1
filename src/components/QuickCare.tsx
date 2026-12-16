@@ -12,7 +12,7 @@ export function QuickCare() {
 
   return (
     <>
-      <button className="fab" onClick={() => setOpen(true)} aria-haspopup="dialog">Quick Care</button>
+      <button className="btn primary footer-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">Quick Care</button>
       {open && (
         <div className="modal-backdrop" onClick={() => setOpen(false)}>
           <div className="modal" role="dialog" aria-modal="true" aria-label="Quick Care" onClick={(e) => e.stopPropagation()}>
