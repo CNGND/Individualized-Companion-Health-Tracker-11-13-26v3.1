@@ -34,7 +34,8 @@ const density = products["food-sbf-beef"].densityOzPerCup!;
 // The current plan (0.5 + 1.0 cup, Instinct bag) starts 12/8.
 const prev = pet.feedingPlan.previous!;
 const novPlan: FeedingPlan = { dailyRationCups: prev.dailyRationCups, slots: prev.slots };
-const novBags = { "bag-2026-11-12-sbf-beef": pet.inventory.bags["bag-2026-11-12-sbf-beef"] };
+// The beef bag was open in November (it is finished in the seed now).
+const novBags = { "bag-2026-11-12-sbf-beef": { ...pet.inventory.bags["bag-2026-11-12-sbf-beef"], status: "open" as const } };
 
 test("seed passes validation with no errors", () => {
   const errors = validateSeed(seed).filter((i) => i.level === "error");
@@ -180,36 +181,37 @@ const beef = "bag-2026-11-12-sbf-beef";
 const allSeedEntries = () => Object.assign({}, ...Object.values(parts.ledgers).map(flatEntries)) as Record<string, LedgerEntry>;
 const dbp = Object.fromEntries(Object.entries(products).map(([k, p]) => [k, p.densityOzPerCup]));
 
-test("seed state on 12/8: 51 meals through 12/7 dinner; beef 9.09 oz + Instinct 272 oz; 47.75 days; run-out 1/23", () => {
+test("seed state after 12/15 dinner: 67 meals; Instinct only from 12/8; 222.32 oz left; 35.8 days; run-out 1/19", () => {
   const dec = parts.ledgers["2026-12"];
-  assert.equal(dec.entryCount, 14);
-  for (let d = 1; d <= 7; d++) {
-    const day = `2026-12-0${d}`;
+  assert.equal(dec.entryCount, 30);
+  for (let d = 1; d <= 15; d++) {
+    const day = `2026-12-${String(d).padStart(2, "0")}`;
     const st = feedingStatus(planOn(pet.feedingPlan, day) as FeedingPlan, flatEntries(dec), pet.petId, day);
-    assert.deepEqual(st.map((x) => [x.fed, x.cups]), [[true, 0.5], [true, 0.5]], `${day}: both 0.5-cup meals fed`);
+    const want = d <= 7 ? [[true, 0.5], [true, 0.5]] : [[true, 0.5], [true, 1]];
+    assert.deepEqual(st.map((x) => [x.fed, x.cups]), want, `${day}: both meals fed at that day's amounts`);
   }
   const entries = allSeedEntries();
-  assert.equal(Object.keys(entries).length, 51);
-  assert.ok(Object.values(entries).every((e) => e.bagRef === beef), "every meal through 12/7 came from the beef bag");
-  const today = feedingStatus(pet.feedingPlan, entries, pet.petId, "2026-12-08");
-  assert.deepEqual(today.map((x) => [x.slot, x.fed, x.cups]), [["breakfast", false, 0.5], ["dinner", false, 1]]);
+  assert.equal(Object.keys(entries).length, 67);
+  for (const e of Object.values(entries))
+    assert.equal(e.bagRef, e.localDate >= "2026-12-08" ? instinct : beef, `${e.localDate} ${e.slot}: only Instinct is logged from 12/8`);
+  assert.equal(pet.inventory.bags[beef].status, "finished");
   const iDensity = products["food-instinct-peakboost-salmon"].densityOzPerCup!;
+  assert.equal(iDensity, 4.14, "411 kcal/cup / 3,500 kcal/kg = 117 g = 4.14 oz per cup");
   const s = inventorySummary({
     bags: pet.inventory.bags, entries, plan: pet.feedingPlan, densityOzPerCup: iDensity, densityByProduct: dbp,
-    safetyBufferDays: pet.inventory.safetyBufferDays, retailers: pet.retailerPrefs, asOf: "2026-12-08", pendingTodayOz: 1.5 * iDensity
+    safetyBufferDays: pet.inventory.safetyBufferDays, retailers: pet.retailerPrefs, asOf: "2026-12-15", pendingTodayOz: 0
   });
-  assert.equal(s.remainingCups, 71.62);
-  assert.equal(s.daysOnHand, 47.75);
-  assert.equal(s.runOutDate, "2027-01-23");
+  assert.equal(s.remainingOz, 222.32, "272 - 8 days x (2.07 + 4.14) oz");
+  assert.equal(s.remainingCups, 53.7);
+  assert.equal(s.daysOnHand, 35.8);
+  assert.equal(s.runOutDate, "2027-01-19");
   assert.deepEqual(s.reorder.map((r) => [r.retailer, r.reorderByDate]),
-    [["chewy", "2027-01-17"], ["amazon", "2027-01-18"], ["local-premier", "2027-01-20"]]);
-  const beefOz = inventorySummary(summaryArgs(entries, "2026-12-08")).remainingOz;
-  assert.equal(beefOz, 9.09);
+    [["chewy", "2027-01-13"], ["amazon", "2027-01-14"], ["local-premier", "2027-01-16"]]);
   assert.deepEqual(seed.exportSnapshot, {
     ...(seed.exportSnapshot as object),
-    asOfLocalDate: "2026-12-08",
-    feedingStatus: { breakfast: null, dinner: null },
-    openBagsRemainingOz: { [beef]: beefOz, [instinct]: pet.inventory.bags[instinct].sizeOz },
+    asOfLocalDate: "2026-12-15",
+    feedingStatus: { breakfast: "pet_ivory_demo_2026-12-15_breakfast", dinner: "pet_ivory_demo_2026-12-15_dinner" },
+    openBagsRemainingOz: { [instinct]: s.remainingOz },
     remainingCups: s.remainingCups,
     daysOfFoodOnHand: s.daysOnHand,
     projectedRunOutDate: s.runOutDate
@@ -218,13 +220,17 @@ test("seed state on 12/8: 51 meals through 12/7 dinner; beef 9.09 oz + Instinct 
 
 test("food change: new meals log from the newest open bag, and each food's ounces become its own cups", () => {
   assert.equal(activeBag(pet.inventory.bags)?.[0], instinct);
-  const beefDone = { ...pet.inventory.bags, [instinct]: { ...pet.inventory.bags[instinct], status: "finished" as const } };
-  assert.equal(activeBag(beefDone)?.[0], beef, "a finished bag is never active");
-  // 9.09 oz of freeze-dried beef is about 5.95 cups, not the 2.2 cups the same ounces of kibble would be.
+  const swapped = {
+    [beef]: { ...pet.inventory.bags[beef], status: "open" as const },
+    [instinct]: { ...pet.inventory.bags[instinct], status: "finished" as const }
+  };
+  assert.equal(activeBag(swapped)?.[0], beef, "a finished bag is never active");
+  // If the beef bag were still open: 9.09 oz of freeze-dried beef is about 5.95 cups,
+  // not the 2.2 cups the same ounces of kibble would be.
   const iDensity = products["food-instinct-peakboost-salmon"].densityOzPerCup!;
-  const onlyBeef = { [beef]: pet.inventory.bags[beef] };
+  const onlyBeef = { [beef]: swapped[beef] };
   const args = { bags: onlyBeef, entries: allSeedEntries(), plan: pet.feedingPlan, densityOzPerCup: iDensity,
-    safetyBufferDays: 3, retailers: {}, asOf: "2026-12-08" };
+    safetyBufferDays: 3, retailers: {}, asOf: "2026-12-15" };
   assert.equal(inventorySummary({ ...args, densityByProduct: dbp }).remainingCups, 5.95);
   assert.equal(inventorySummary(args).remainingCups, 2.19);
   // The validator checks each meal against the plan for its day and its bag's open date.
